@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Connexion Supabase - VOYEY</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #764ba2;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .success {
+            background: #d4f4dd;
+            color: #1e7e34;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .pending {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin: 10px 0;
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+        .config-box {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #764ba2;
+        }
+        code {
+            background: #e9ecef;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-size: 14px;
+        }
+        .results {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Test Connexion Supabase</h1>
+        
+        <div class="config-box">
+            <strong>⚙️ Configuration actuelle :</strong>
+            <div style="margin-top: 10px;">
+                <div>URL: <code id="configUrl">Non configuré</code></div>
+                <div>Key: <code id="configKey">Non configuré</code></div>
+            </div>
+        </div>
+
+        <button onclick="runAllTests()">🚀 Lancer tous les tests</button>
+        
+        <div class="test-section">
+            <h3>📊 Tests de connexion</h3>
+            
+            <div class="status pending" id="test1">
+                ⏳ Test 1: Connexion Supabase
+            </div>
+            
+            <div class="status pending" id="test2">
+                ⏳ Test 2: Table 'users'
+            </div>
+            
+            <div class="status pending" id="test3">
+                ⏳ Test 3: Table 'vhours'
+            </div>
+            
+            <div class="status pending" id="test4">
+                ⏳ Test 4: Permissions INSERT
+            </div>
+            
+            <div class="status pending" id="test5">
+                ⏳ Test 5: Permissions UPDATE
+            </div>
+            
+            <div class="status pending" id="test6">
+                ⏳ Test 6: Vue 'weekly_stats'
+            </div>
+        </div>
+
+        <button onclick="testSimplePointage()">📝 Test pointage simple</button>
+        
+        <div class="results" id="results" style="display: none;">
+            <strong>📋 Résultats détaillés :</strong>
+            <pre id="resultsContent"></pre>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // ========================================
+        // CONFIGUREZ VOS CLÉS ICI
+        // ========================================
+         const SUPABASE_URL = 'https://qkxggtrmpgqjbwlaoztn.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFreGdndHJtcGdxamJ3bGFvenRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIyMTk0MTMsImV4cCI6MjA1Nzc5NTQxM30.15FcEwSRAjCjKKKtilh4jbJ4I7NGC3WXogOHgu_i4bw';
+        
+        // Initialisation
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        let results = [];
+        
+        // Afficher config
+        document.getElementById('configUrl').textContent = 
+            SUPABASE_URL === 'YOUR_SUPABASE_URL' ? 'Non configuré' : SUPABASE_URL.substring(0, 30) + '...';
+        document.getElementById('configKey').textContent = 
+            SUPABASE_KEY === 'YOUR_ANON_KEY' ? 'Non configuré' : SUPABASE_KEY.substring(0, 20) + '...';
+        
+        async function runAllTests() {
+            results = [];
+            
+            if (SUPABASE_URL === 'YOUR_SUPABASE_URL') {
+                alert('⚠️ Configurez d\'abord vos clés Supabase dans le code !');
+                return;
+            }
+            
+            // Test 1: Connexion
+            await testConnection();
+            
+            // Test 2: Table users
+            await testTable('users', 'test2');
+            
+            // Test 3: Table vhours
+            await testTable('vhours', 'test3');
+            
+            // Test 4: Insert
+            await testInsert();
+            
+            // Test 5: Update
+            await testUpdate();
+            
+            // Test 6: Vue
+            await testView();
+            
+            // Afficher résultats
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('resultsContent').textContent = results.join('\n');
+        }
+        
+        async function testConnection() {
+            const testId = 'test1';
+            try {
+                const { data, error } = await supabase
+                    .from('users')
+                    .select('count')
+                    .limit(1);
+                
+                if (error) throw error;
+                
+                updateStatus(testId, 'success', '✅ Connexion OK');
+                results.push('✅ Connexion Supabase établie');
+            } catch (err) {
+                updateStatus(testId, 'error', `❌ Erreur: ${err.message}`);
+                results.push(`❌ Connexion: ${err.message}`);
+            }
+        }
+        
+        async function testTable(tableName, testId) {
+            try {
+                const { data, error } = await supabase
+                    .from(tableName)
+                    .select('*')
+                    .limit(1);
+                
+                if (error) throw error;
+                
+                const { count } = await supabase
+                    .from(tableName)
+                    .select('*', { count: 'exact', head: true });
+                
+                updateStatus(testId, 'success', `✅ Table '${tableName}' accessible (${count || 0} lignes)`);
+                results.push(`✅ Table ${tableName}: ${count || 0} lignes`);
+            } catch (err) {
+                updateStatus(testId, 'error', `❌ Erreur: ${err.message}`);
+                results.push(`❌ Table ${tableName}: ${err.message}`);
+            }
+        }
+        
+        async function testInsert() {
+            const testId = 'test4';
+            try {
+                const testData = {
+                    agent_email: `test_${Date.now()}@voyey.com`,
+                    agent_name: 'Test Insert',
+                    clock_in: new Date().toISOString(),
+                    date: new Date().toISOString().split('T')[0]
+                };
+                
+                const { data, error } = await supabase
+                    .from('vhours')
+                    .insert([testData])
+                    .select()
+                    .single();
+                
+                if (error) throw error;
+                
+                // Nettoyer après test
+                if (data && data.id) {
+                    await supabase.from('vhours').delete().eq('id', data.id);
+                }
+                
+                updateStatus(testId, 'success', '✅ INSERT fonctionne');
+                results.push('✅ Permission INSERT: OK');
+            } catch (err) {
+                updateStatus(testId, 'error', `❌ Erreur: ${err.message}`);
+                results.push(`❌ INSERT: ${err.message}`);
+            }
+        }
+        
+        async function testUpdate() {
+            const testId = 'test5';
+            try {
+                // Créer une ligne test
+                const testData = {
+                    agent_email: `test_update_${Date.now()}@voyey.com`,
+                    agent_name: 'Test Update',
+                    clock_in: new Date().toISOString(),
+                    date: new Date().toISOString().split('T')[0]
+                };
+                
+                const { data: inserted, error: insertError } = await supabase
+                    .from('vhours')
+                    .insert([testData])
+                    .select()
+                    .single();
+                
+                if (insertError) throw insertError;
+                
+                // Tester update
+                const { data: updated, error: updateError } = await supabase
+                    .from('vhours')
+                    .update({ clock_out: new Date().toISOString() })
+                    .eq('id', inserted.id)
+                    .select()
+                    .single();
+                
+                if (updateError) throw updateError;
+                
+                // Nettoyer
+                await supabase.from('vhours').delete().eq('id', inserted.id);
+                
+                updateStatus(testId, 'success', '✅ UPDATE fonctionne');
+                results.push('✅ Permission UPDATE: OK');
+            } catch (err) {
+                updateStatus(testId, 'error', `❌ Erreur: ${err.message}`);
+                results.push(`❌ UPDATE: ${err.message}`);
+            }
+        }
+        
+        async function testView() {
+            const testId = 'test6';
+            try {
+                const { data, error } = await supabase
+                    .from('weekly_stats')
+                    .select('*')
+                    .limit(1);
+                
+                if (error) throw error;
+                
+                updateStatus(testId, 'success', '✅ Vue accessible');
+                results.push('✅ Vue weekly_stats: OK');
+            } catch (err) {
+                updateStatus(testId, 'error', `❌ Vue non disponible`);
+                results.push(`❌ Vue weekly_stats: ${err.message}`);
+            }
+        }
+        
+        async function testSimplePointage() {
+            const email = prompt('Email de test (ex: test@voyey.com):', 'test@voyey.com');
+            if (!email) return;
+            
+            try {
+                // Clock In
+                const now = new Date();
+                const { data: clockIn, error: errorIn } = await supabase
+                    .from('vhours')
+                    .insert([{
+                        agent_email: email,
+                        agent_name: email.split('@')[0],
+                        clock_in: now.toISOString(),
+                        date: now.toISOString().split('T')[0]
+                    }])
+                    .select()
+                    .single();
+                
+                if (errorIn) {
+                    alert(`❌ Erreur Clock In: ${errorIn.message}`);
+                    return;
+                }
+                
+                // Clock Out après 2 secondes
+                setTimeout(async () => {
+                    const { data: clockOut, error: errorOut } = await supabase
+                        .from('vhours')
+                        .update({
+                            clock_out: new Date().toISOString(),
+                            total_minutes: 120 // 2h pour test
+                        })
+                        .eq('id', clockIn.id)
+                        .select()
+                        .single();
+                    
+                    if (errorOut) {
+                        alert(`❌ Erreur Clock Out: ${errorOut.message}`);
+                        return;
+                    }
+                    
+                    alert(`✅ Test réussi !\n\nPointage créé pour ${email}\nDurée: 2h (test)\nID: ${clockIn.id}`);
+                    
+                    // Afficher dans les résultats
+                    results.push(`\n✅ TEST POINTAGE RÉUSSI`);
+                    results.push(`Email: ${email}`);
+                    results.push(`ID: ${clockIn.id}`);
+                    results.push(`Clock In: ${new Date(clockIn.clock_in).toLocaleTimeString()}`);
+                    results.push(`Clock Out: ${new Date(clockOut.clock_out).toLocaleTimeString()}`);
+                    
+                    document.getElementById('results').style.display = 'block';
+                    document.getElementById('resultsContent').textContent = results.join('\n');
+                    
+                }, 2000);
+                
+            } catch (err) {
+                alert(`❌ Erreur: ${err.message}`);
+            }
+        }
+        
+        function updateStatus(id, status, text) {
+            const elem = document.getElementById(id);
+            elem.className = `status ${status}`;
+            elem.textContent = text;
+        }
+    </script>
+</body>
+</html>

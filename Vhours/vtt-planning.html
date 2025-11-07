@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VTT Planning - Gestion des Équipes</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        :root {
+            --primary: #6366F1;
+            --primary-light: #818CF8;
+            --primary-dark: #4F46E5;
+            --secondary: #8B5CF6;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --info: #3B82F6;
+            --light: #F3F4F6;
+            --lighter: #F9FAFB;
+            --dark: #1F2937;
+            --gray: #6B7280;
+            --border: #E5E7EB;
+            
+            /* Secteurs */
+            --sector-blc: #3B82F6;
+            --sector-dl: #8B5CF6;
+            --sector-sav: #F59E0B;
+            --sector-manager: #10B981;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(180deg, #F9FAFB 0%, #F3F4F6 100%);
+            min-height: 100vh;
+            color: var(--dark);
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            border-radius: 16px;
+            padding: 24px 32px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header h1 {
+            font-size: 1.875rem;
+            font-weight: 700;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 8px;
+        }
+
+        .nav-btn {
+            padding: 10px 20px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--gray);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 14px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .nav-btn:hover {
+            background: var(--light);
+            color: var(--dark);
+            border-color: var(--gray);
+        }
+
+        .nav-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Read-only mode notice */
+        .readonly-notice {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            color: var(--warning);
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        /* Toolbar */
+        .toolbar-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-section {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .toolbar-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--gray);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-select {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--dark);
+            background: white;
+            cursor: pointer;
+            min-width: 180px;
+        }
+
+        .timezone-display {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.05), rgba(139, 92, 246, 0.05));
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 12px;
+        }
+
+        .timezone-time {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--primary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .toolbar-actions {
+            margin-left: auto;
+        }
+
+        /* Planning Grid */
+        .planning-container {
+            overflow-x: auto;
+            border-radius: 12px;
+            background: var(--lighter);
+            padding: 2px;
+        }
+
+        .planning-grid {
+            display: grid;
+            grid-template-columns: 180px repeat(7, minmax(140px, 1fr));
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            min-width: 1100px;
+        }
+
+        /* Header Row */
+        .grid-header {
+            background: var(--primary);
+            color: white;
+            padding: 16px;
+            font-weight: 600;
+            font-size: 14px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .grid-header.corner {
+            background: var(--primary-dark);
+        }
+
+        .grid-header.today {
+            background: var(--danger);
+        }
+
+        .grid-header small {
+            font-weight: 400;
+            opacity: 0.9;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        /* Agent Row */
+        .agent-header {
+            background: var(--lighter);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .agent-header.my-row {
+            background: rgba(99, 102, 241, 0.05);
+            border: 2px solid rgba(99, 102, 241, 0.3);
+        }
+
+        .agent-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .agent-name {
+            font-weight: 600;
+            color: var(--dark);
+            font-size: 14px;
+        }
+
+        .agent-sector {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .agent-sector.BLC { background: rgba(59, 130, 246, 0.1); color: var(--sector-blc); }
+        .agent-sector.DL { background: rgba(139, 92, 246, 0.1); color: var(--sector-dl); }
+        .agent-sector.SAV { background: rgba(245, 158, 11, 0.1); color: var(--sector-sav); }
+        .agent-sector.MANAGER { background: rgba(16, 185, 129, 0.1); color: var(--sector-manager); }
+
+        /* Grid Cells */
+        .grid-cell {
+            min-height: 80px;
+            padding: 8px;
+            border-bottom: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            background: white;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .grid-cell.my-row {
+            background: rgba(99, 102, 241, 0.02);
+        }
+
+        .grid-cell:hover {
+            background: var(--lighter);
+        }
+
+        .grid-cell.drop-zone {
+            background: rgba(99, 102, 241, 0.1);
+            border: 2px dashed var(--primary);
+        }
+
+        .grid-cell.readonly {
+            cursor: default;
+        }
+
+        /* Shifts */
+        .shift {
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 6px;
+            cursor: move;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            position: relative;
+        }
+
+        .shift.readonly {
+            cursor: default;
+        }
+
+        .shift:hover {
+            transform: translateX(2px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .shift.dragging {
+            opacity: 0.5;
+        }
+
+        .shift-morning {
+            background: rgba(251, 191, 36, 0.1);
+            color: #92400E;
+            border-color: rgba(251, 191, 36, 0.3);
+        }
+
+        .shift-afternoon {
+            background: rgba(59, 130, 246, 0.1);
+            color: #1E40AF;
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        .shift-night {
+            background: rgba(139, 92, 246, 0.1);
+            color: #5B21B6;
+            border-color: rgba(139, 92, 246, 0.3);
+        }
+
+        .shift-custom {
+            background: rgba(16, 185, 129, 0.1);
+            color: #047857;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        .shift-off {
+            background: rgba(239, 68, 68, 0.1);
+            color: #991B1B;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        .shift-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex: 1;
+        }
+
+        .shift-label {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .shift-time {
+            font-size: 11px;
+            opacity: 0.8;
+            font-weight: 400;
+        }
+
+        .shift-break {
+            font-size: 10px;
+            opacity: 0.7;
+            font-style: italic;
+        }
+
+        .shift-converted-time {
+            font-size: 10px;
+            color: #666;
+            font-style: italic;
+            opacity: 0.8;
+        }
+
+        .shift-timezone-indicator {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background: rgba(99, 102, 241, 0.9);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: 600;
+        }
+
+        .shift-actions {
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .shift:hover .shift-actions {
+            opacity: 1;
+        }
+
+        .shift-action {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            background: rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .shift-action:hover {
+            background: rgba(0,0,0,0.1);
+            transform: scale(1.1);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: none;
+            background: var(--light);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            font-size: 14px;
+            color: var(--dark);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .form-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-help {
+            color: #666;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-outline {
+            background: white;
+            border: 1px solid var(--border);
+            color: var(--dark);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Notification */
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>📅 VTT Planning</h1>
+            <div class="nav-links" id="navLinks">
+                <a href="vtt-v2-complete.html" class="nav-btn">⏰ Pointage</a>
+                <a href="#" class="nav-btn active">📅 Planning</a>
+                <a href="vtt-analytics.html" class="nav-btn" id="analyticsLink">📊 Analytics</a>
+                <a href="vtt-gamification.html" class="nav-btn">🏆 Gamification</a>
+            </div>
+        </div>
+
+        <!-- Read-only notice for agents -->
+        <div class="readonly-notice" id="readonlyNotice" style="display: none;">
+            <span>ℹ️</span>
+            <span>Mode lecture seule - Vous pouvez uniquement consulter votre planning</span>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="toolbar-card">
+            <div class="toolbar-section" id="sectorFilterSection">
+                <label class="toolbar-label">Secteur</label>
+                <select class="form-select" id="sectorFilter" onchange="filterBySector()">
+                    <option value="">Tous les secteurs</option>
+                    <option value="BLC">BLC (France)</option>
+                    <option value="DL">DL (Guadeloupe)</option>
+                    <option value="SAV">SAV</option>
+                    <option value="MANAGER">Manager</option>
+                </select>
+            </div>
+            
+            <div class="toolbar-section">
+                <label class="toolbar-label">Fuseau horaire</label>
+                <select class="form-select" id="timezoneSelect" onchange="changeTimezone()">
+                    <option value="Europe/Paris">🇫🇷 France (UTC+1)</option>
+                    <option value="America/Guadeloupe">🇬🇵 Guadeloupe (UTC-4)</option>
+                </select>
+            </div>
+            
+            <div class="toolbar-section">
+                <div class="timezone-display">
+                    <span>🌍</span>
+                    <div>
+                        <div class="timezone-time" id="currentTime">--:--:--</div>
+                        <div style="font-size: 11px; color: var(--gray);" id="currentZone">France</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="toolbar-actions" id="toolbarActions">
+                <button class="btn btn-primary" onclick="openShiftModal()">
+                    ➕ Créer un shift
+                </button>
+            </div>
+        </div>
+
+        <!-- Planning -->
+        <div style="background: white; border-radius: 16px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border);">
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <button class="btn btn-outline" onclick="previousWeek()">← Précédent</button>
+                    <div style="font-size: 1.125rem; font-weight: 600; color: var(--dark);" id="weekLabel">Semaine 45</div>
+                    <button class="btn btn-outline" onclick="nextWeek()">Suivant →</button>
+                </div>
+            </div>
+
+            <div class="planning-container">
+                <div class="planning-grid" id="planningGrid">
+                    <!-- Grid will be generated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shift Modal -->
+    <div id="shiftModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Créer/Modifier un shift</h3>
+                <button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <form id="shiftForm">
+                <input type="hidden" id="shiftId">
+                
+                <div class="form-group">
+                    <label class="form-label">Agent</label>
+                    <select class="form-control" id="shiftAgent" required>
+                        <option value="">Sélectionner un agent</option>
+                    </select>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Type</label>
+                        <select class="form-control" id="shiftType" onchange="updateTimes()" required>
+                            <option value="morning">Matin</option>
+                            <option value="afternoon">Après-midi</option>
+                            <option value="night">Nuit</option>
+                            <option value="custom">Personnalisé</option>
+                            <option value="off">Repos</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Date</label>
+                        <input type="date" class="form-control" id="shiftDate" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Timezone du shift</label>
+                    <select class="form-control" id="shiftTimezone">
+                        <option value="Europe/Paris">🇫🇷 France (UTC+1)</option>
+                        <option value="America/Guadeloupe">🇬🇵 Guadeloupe (UTC-4)</option>
+                    </select>
+                    <small class="form-help">
+                        Les heures seront converties automatiquement selon votre vue
+                    </small>
+                </div>
+                
+                <div class="form-row" id="timeInputs">
+                    <div class="form-group">
+                        <label class="form-label">Début</label>
+                        <input type="time" class="form-control" id="shiftStart" value="06:00">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Fin</label>
+                        <input type="time" class="form-control" id="shiftEnd" value="14:00">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <div class="form-checkbox">
+                        <input type="checkbox" id="hasBreak" onchange="toggleBreak()">
+                        <label for="hasBreak">Inclure une pause</label>
+                    </div>
+                </div>
+                
+                <div class="form-row" id="breakInputs" style="display: none;">
+                    <div class="form-group">
+                        <label class="form-label">Début pause</label>
+                        <input type="time" class="form-control" id="breakStart" value="12:00">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Fin pause</label>
+                        <input type="time" class="form-control" id="breakEnd" value="13:00">
+                    </div>
+                </div>
+                
+                <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+                    <button type="button" class="btn btn-danger" id="btnDelete" onclick="deleteShift()" style="margin-right: auto; display: none;">
+                        🗑️ Supprimer
+                    </button>
+                    <button type="button" class="btn btn-outline" onclick="closeModal()">Annuler</button>
+                    <button type="submit" class="btn btn-primary">💾 Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // Supabase config
+        const SUPABASE_URL = 'https://qkxggtrmpgqjbwlaoztn.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFreGdndHJtcGdxamJ3bGFvenRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIyMTk0MTMsImV4cCI6MjA1Nzc5NTQxM30.15FcEwSRAjCjKKKtilh4jbJ4I7NGC3WXogOHgu_i4bw';
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let currentWeek = new Date();
+        let currentTimezone = 'Europe/Paris';
+        let agents = [];
+        let shifts = {};
+        let currentUser = null;
+        let isReadOnly = false;
+        let draggedShift = null;
+        let currentEditShiftId = null;
+
+        // ========================================
+        // TIMEZONE MANAGEMENT
+        // ========================================
+
+        // Fonction de conversion entre timezones
+        function convertTimeBetweenZones(time, date, fromTZ, toTZ) {
+            if (!time || !date) return time;
+            
+            // Pour les timezones France/Guadeloupe, différence fixe de 5h en hiver, 6h en été
+            const isFranceToGuadeloupe = (fromTZ === 'Europe/Paris' && toTZ === 'America/Guadeloupe');
+            const isGuadeloupeToFrance = (fromTZ === 'America/Guadeloupe' && toTZ === 'Europe/Paris');
+            
+            if (isFranceToGuadeloupe || isGuadeloupeToFrance) {
+                // Parser l'heure
+                const [hours, minutes] = time.split(':').map(Number);
+                let totalMinutes = hours * 60 + minutes;
+                
+                // Différence d'heure (5h ou 6h selon la saison)
+                const dateObj = new Date(date);
+                const month = dateObj.getMonth();
+                // Approximation : heure d'été de mars à octobre
+                const isDST = month >= 2 && month <= 9;
+                const hourDiff = isDST ? 6 : 5;
+                
+                if (isFranceToGuadeloupe) {
+                    totalMinutes -= hourDiff * 60; // France vers Guadeloupe : soustraire
+                } else {
+                    totalMinutes += hourDiff * 60; // Guadeloupe vers France : ajouter
+                }
+                
+                // Gérer le passage de jour
+                if (totalMinutes < 0) {
+                    totalMinutes += 24 * 60;
+                } else if (totalMinutes >= 24 * 60) {
+                    totalMinutes -= 24 * 60;
+                }
+                
+                // Formater le résultat
+                const newHours = Math.floor(totalMinutes / 60);
+                const newMinutes = totalMinutes % 60;
+                return `${String(newHours).padStart(2, '0')}:${String(newMinutes).padStart(2, '0')}`;
+            }
+            
+            return time; // Pas de conversion si même timezone
+        }
+
+        function getTimezoneOffset(date, timezone) {
+            // Non utilisé maintenant, mais gardé pour compatibilité
+            return 0;
+        }
+
+        function getTimezoneAbbr(timezone) {
+            const abbr = {
+                'Europe/Paris': 'CET',
+                'America/Guadeloupe': 'AST'
+            };
+            return abbr[timezone] || 'UTC';
+        }
+
+        // Fonction helper pour notification
+        function showTimezoneNotification(message) {
+            const notif = document.createElement('div');
+            notif.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 12px 20px;
+                background: #4CAF50;
+                color: white;
+                border-radius: 8px;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+                z-index: 9999;
+                animation: slideIn 0.3s ease;
+            `;
+            notif.textContent = message;
+            document.body.appendChild(notif);
+            
+            setTimeout(() => notif.remove(), 3000);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+            initTimezone();
+            loadAgents();
+            setInterval(updateCurrentTime, 1000);
+
+            // Auto-detect timezone on agent selection
+            const agentSelect = document.getElementById('shiftAgent');
+            if (agentSelect) {
+                agentSelect.addEventListener('change', function(e) {
+                    const agentId = e.target.value;
+                    if (agentId) {
+                        const agent = agents.find(a => a.id === agentId);
+                        if (agent) {
+                            const suggestedTZ = (agent.sector === 'DL' || agent.sector === 'SAV') ? 
+                                'America/Guadeloupe' : 'Europe/Paris';
+                            document.getElementById('shiftTimezone').value = suggestedTZ;
+                            
+                            // Afficher une notification
+                            const tzName = suggestedTZ === 'America/Guadeloupe' ? 'Guadeloupe' : 'France';
+                            showTimezoneNotification(`Timezone ajusté: ${tzName}`);
+                        }
+                    }
+                });
+            }
+        });
+
+        function checkAuth() {
+            const saved = localStorage.getItem('vttUser');
+            if (!saved) {
+                window.location.href = 'vtt-v2-complete.html';
+                return;
+            }
+            
+            currentUser = JSON.parse(saved);
+            
+            // Configure interface based on role
+            if (currentUser.role === 'agent') {
+                isReadOnly = true;
+                document.getElementById('readonlyNotice').style.display = 'flex';
+                document.getElementById('toolbarActions').style.display = 'none';
+                document.getElementById('sectorFilterSection').style.display = 'none';
+                
+                // Hide analytics link for agents
+                const analyticsLink = document.getElementById('analyticsLink');
+                if (analyticsLink) analyticsLink.style.display = 'none';
+            } else {
+                // Manager can see everything
+                isReadOnly = false;
+            }
+            
+            // Set timezone based on sector
+            if (currentUser.sector === 'DL' || currentUser.sector === 'SAV') {
+                currentTimezone = 'America/Guadeloupe';
+                document.getElementById('timezoneSelect').value = currentTimezone;
+            }
+        }
+
+        function initTimezone() {
+            updateCurrentTime();
+        }
+
+        function changeTimezone() {
+            currentTimezone = document.getElementById('timezoneSelect').value;
+            updateCurrentTime();
+            loadShifts(); // Recharger les shifts pour mettre à jour l'affichage
+        }
+
+        function updateCurrentTime() {
+            const now = new Date();
+            const options = {
+                timeZone: currentTimezone,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            };
+            
+            const timeStr = now.toLocaleTimeString('fr-FR', options);
+            const zone = currentTimezone === 'Europe/Paris' ? 'France' : 'Guadeloupe';
+            
+            document.getElementById('currentTime').textContent = timeStr;
+            document.getElementById('currentZone').textContent = zone;
+        }
+
+        async function loadAgents() {
+            try {
+                const { data, error } = await supabase
+                    .from('users')
+                    .select('*')
+                    .eq('role', 'agent')
+                    .order('first_name');
+                
+                if (!error && data) {
+                    agents = data;
+                    generateGrid();
+                }
+            } catch (err) {
+                console.error('Error loading agents:', err);
+            }
+        }
+
+        function filterBySector() {
+            generateGrid();
+        }
+
+        function generateGrid() {
+            const startOfWeek = getStartOfWeek(currentWeek);
+            const days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+            
+            // Update week label
+            const weekNum = getWeekNumber(startOfWeek);
+            const weekStr = startOfWeek.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            document.getElementById('weekLabel').textContent = `Semaine ${weekNum} - ${weekStr}`;
+            
+            // Filter agents
+            let filteredAgents = agents;
+            
+            if (isReadOnly && currentUser) {
+                // Agent sees only their row
+                filteredAgents = agents.filter(agent => agent.id === currentUser.id);
+            } else {
+                // Manager can filter by sector
+                const sectorFilter = document.getElementById('sectorFilter')?.value;
+                if (sectorFilter) {
+                    filteredAgents = agents.filter(agent => agent.sector === sectorFilter);
+                }
+            }
+            
+            let html = '';
+            
+            // Header row
+            html += '<div class="grid-header corner">Agents</div>';
+            days.forEach((day, index) => {
+                const date = new Date(startOfWeek);
+                date.setDate(startOfWeek.getDate() + index);
+                const isToday = isDateToday(date);
+                const dateStr = date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+                
+                html += `
+                    <div class="grid-header ${isToday ? 'today' : ''}">
+                        ${day}
+                        <small>${dateStr}</small>
+                    </div>
+                `;
+            });
+            
+            // Agent rows
+            filteredAgents.forEach(agent => {
+                const isMyRow = currentUser && agent.id === currentUser.id;
+                const agentName = agent.first_name || 'Agent';
+                const agentInitial = agentName[0].toUpperCase();
+                const agentSector = agent.sector || 'DL';
+                
+                html += `
+                    <div class="agent-header ${isMyRow ? 'my-row' : ''}">
+                        <div class="agent-avatar">${agentInitial}</div>
+                        <div style="flex: 1;">
+                            <div class="agent-name">${agentName}</div>
+                            <span class="agent-sector ${agentSector}">${agentSector}</span>
+                        </div>
+                    </div>
+                `;
+                
+                // Cells for each day
+                for (let i = 0; i < 7; i++) {
+                    const date = new Date(startOfWeek);
+                    date.setDate(startOfWeek.getDate() + i);
+                    const dateStr = date.toISOString().split('T')[0];
+                    
+                    const cellClass = `grid-cell ${isMyRow ? 'my-row' : ''} ${isReadOnly ? 'readonly' : ''}`;
+                    const clickHandler = !isReadOnly ? `onclick="openShiftModal('${agent.id}', '${dateStr}')"` : '';
+                    const dragHandlers = !isReadOnly ? `
+                        ondrop="handleDrop(event)"
+                        ondragover="handleDragOver(event)"
+                        ondragleave="handleDragLeave(event)"
+                    ` : '';
+                    
+                    html += `
+                        <div class="${cellClass}" 
+                             data-agent="${agent.id}" 
+                             data-date="${dateStr}"
+                             ${clickHandler}
+                             ${dragHandlers}>
+                        </div>
+                    `;
+                }
+            });
+            
+            document.getElementById('planningGrid').innerHTML = html;
+            loadShifts();
+        }
+
+        async function loadShifts() {
+            try {
+                const startOfWeek = getStartOfWeek(currentWeek);
+                const endOfWeek = new Date(startOfWeek);
+                endOfWeek.setDate(endOfWeek.getDate() + 6);
+                
+                const { data: shiftsData, error } = await supabase
+                    .from('shifts')
+                    .select('*')
+                    .gte('date', startOfWeek.toISOString().split('T')[0])
+                    .lte('date', endOfWeek.toISOString().split('T')[0]);
+                
+                if (error) {
+                    console.error('Load shifts error:', error);
+                    return;
+                }
+                
+                // Clear existing shifts
+                document.querySelectorAll('.grid-cell').forEach(cell => {
+                    cell.innerHTML = '';
+                });
+                
+                // Add loaded shifts to grid
+                shiftsData?.forEach(shift => {
+                    const cell = document.querySelector(`[data-agent="${shift.agent_id}"][data-date="${shift.date}"]`);
+                    if (cell) {
+                        cell.innerHTML = createShiftElement(shift);
+                    }
+                });
+                
+            } catch (err) {
+                console.error('Load shifts error:', err);
+            }
+        }
+
+        function createShiftElement(shift) {
+            const typeLabels = {
+                'morning': '☀️ Matin',
+                'afternoon': '☕ Après-midi',
+                'night': '🌙 Nuit',
+                'custom': '⏰ Custom',
+                'off': '🚫 Repos'
+            };
+            
+            const typeClasses = {
+                'morning': 'shift-morning',
+                'afternoon': 'shift-afternoon', 
+                'night': 'shift-night',
+                'custom': 'shift-custom',
+                'off': 'shift-off'
+            };
+            
+            const label = typeLabels[shift.type] || shift.type;
+            const className = typeClasses[shift.type] || 'shift-custom';
+            
+            // Gestion du timezone
+            let timeStr = '';
+            let tzIndicator = '';
+            
+            if (shift.start_time && shift.end_time) {
+                const shiftTZ = shift.timezone || 'Europe/Paris';
+                
+                // Si le timezone du shift est différent de celui de l'utilisateur
+                if (shiftTZ !== currentTimezone) {
+                    // Afficher l'heure originale et convertie
+                    const convertedStart = convertTimeBetweenZones(
+                        shift.start_time, 
+                        shift.date, 
+                        shiftTZ, 
+                        currentTimezone
+                    );
+                    const convertedEnd = convertTimeBetweenZones(
+                        shift.end_time, 
+                        shift.date, 
+                        shiftTZ, 
+                        currentTimezone
+                    );
+                    
+                    timeStr = `${shift.start_time.substring(0, 5)} - ${shift.end_time.substring(0, 5)}`;
+                    
+                    // Ajouter indicateur de timezone
+                    const tzAbbr = getTimezoneAbbr(shiftTZ);
+                    timeStr += ` ${tzAbbr}`;
+                    
+                    // Ajouter l'heure convertie
+                    tzIndicator = `<div class="shift-converted-time">
+                        (${convertedStart} - ${convertedEnd} local)
+                    </div>`;
+                } else {
+                    timeStr = `${shift.start_time.substring(0, 5)} - ${shift.end_time.substring(0, 5)}`;
+                }
+            }
+            
+            const breakStr = shift.break_start && shift.break_end ? 
+                `Pause: ${shift.break_start.substring(0, 5)}-${shift.break_end.substring(0, 5)}` : '';
+            
+            const draggable = !isReadOnly ? 'draggable="true"' : '';
+            const dragHandlers = !isReadOnly ? `
+                ondragstart="handleDragStart(event, '${shift.id}')"
+                ondragend="handleDragEnd(event)"
+            ` : '';
+            
+            const actions = !isReadOnly ? `
+                <div class="shift-actions">
+                    <span class="shift-action" onclick="editShiftClick('${shift.id}')">✏️</span>
+                    <span class="shift-action" onclick="duplicateShift('${shift.id}')">📋</span>
+                    <span class="shift-action" onclick="deleteShiftClick('${shift.id}')">❌</span>
+                </div>
+            ` : '';
+            
+            return `
+                <div class="shift ${className} ${isReadOnly ? 'readonly' : ''}" 
+                     data-shift-id="${shift.id}"
+                     ${draggable}
+                     ${dragHandlers}>
+                    <div class="shift-content">
+                        <div class="shift-label">${label}</div>
+                        ${timeStr ? `<div class="shift-time">${timeStr}</div>` : ''}
+                        ${tzIndicator}
+                        ${breakStr ? `<div class="shift-break">${breakStr}</div>` : ''}
+                    </div>
+                    ${actions}
+                </div>
+            `;
+        }
+
+        // Drag & Drop
+        function handleDragStart(event, shiftId) {
+            if (isReadOnly) return;
+            draggedShift = shiftId;
+            event.target.classList.add('dragging');
+        }
+
+        function handleDragEnd(event) {
+            event.target.classList.remove('dragging');
+        }
+
+        function handleDragOver(event) {
+            if (isReadOnly) return;
+            event.preventDefault();
+            event.currentTarget.classList.add('drop-zone');
+        }
+
+        function handleDragLeave(event) {
+            event.currentTarget.classList.remove('drop-zone');
+        }
+
+        async function handleDrop(event) {
+            if (isReadOnly) return;
+            event.preventDefault();
+            event.currentTarget.classList.remove('drop-zone');
+            
+            if (!draggedShift) return;
+            
+            const newAgentId = event.currentTarget.dataset.agent;
+            const newDate = event.currentTarget.dataset.date;
+            
+            try {
+                // Update shift in database
+                const { error } = await supabase
+                    .from('shifts')
+                    .update({
+                        agent_id: newAgentId,
+                        date: newDate,
+                        created_by: currentUser.email  // ← AJOUTÉ POUR GAMIFICATION
+                    })
+                    .eq('id', draggedShift);
+                
+                if (error) throw error;
+                
+                loadShifts();
+                
+            } catch (err) {
+                console.error('Drop error:', err);
+                alert('Erreur lors du déplacement');
+            }
+            
+            draggedShift = null;
+        }
+
+        // Modal functions
+        function openShiftModal(agentId = null, date = null) {
+            if (isReadOnly) return;
+            
+            currentEditShiftId = null;
+            document.getElementById('shiftId').value = '';
+            document.getElementById('shiftForm').reset();
+            document.getElementById('btnDelete').style.display = 'none';
+            
+            // Populate agents
+            const select = document.getElementById('shiftAgent');
+            select.innerHTML = '<option value="">Sélectionner un agent</option>';
+            agents.forEach(agent => {
+                const option = document.createElement('option');
+                option.value = agent.id;
+                option.textContent = `${agent.first_name} (${agent.sector || 'DL'})`;
+                if (agent.id === agentId) option.selected = true;
+                select.appendChild(option);
+            });
+            
+            // Auto-select timezone based on selected agent's sector
+            if (agentId) {
+                const agent = agents.find(a => a.id === agentId);
+                if (agent) {
+                    const agentTZ = (agent.sector === 'DL' || agent.sector === 'SAV') ? 
+                        'America/Guadeloupe' : 'Europe/Paris';
+                    document.getElementById('shiftTimezone').value = agentTZ;
+                }
+            }
+            
+            if (date) document.getElementById('shiftDate').value = date;
+            
+            updateTimes();
+            document.getElementById('shiftModal').classList.add('active');
+        }
+
+        async function editShiftClick(shiftId) {
+            event.stopPropagation();
+            if (isReadOnly) return;
+            
+            try {
+                const { data: shift, error } = await supabase
+                    .from('shifts')
+                    .select('*')
+                    .eq('id', shiftId)
+                    .single();
+                
+                if (error || !shift) {
+                    alert('Erreur chargement shift');
+                    return;
+                }
+                
+                currentEditShiftId = shiftId;
+                document.getElementById('shiftId').value = shiftId;
+                document.getElementById('btnDelete').style.display = 'block';
+                
+                // Populate form
+                const select = document.getElementById('shiftAgent');
+                select.innerHTML = '<option value="">Sélectionner un agent</option>';
+                agents.forEach(agent => {
+                    const option = document.createElement('option');
+                    option.value = agent.id;
+                    option.textContent = `${agent.first_name} (${agent.sector || 'DL'})`;
+                    if (agent.id === shift.agent_id) option.selected = true;
+                    select.appendChild(option);
+                });
+                
+                document.getElementById('shiftDate').value = shift.date;
+                document.getElementById('shiftType').value = shift.type;
+                
+                // Set timezone
+                if (shift.timezone) {
+                    document.getElementById('shiftTimezone').value = shift.timezone;
+                }
+                
+                if (shift.start_time) {
+                    document.getElementById('shiftStart').value = shift.start_time.substring(0, 5);
+                }
+                if (shift.end_time) {
+                    document.getElementById('shiftEnd').value = shift.end_time.substring(0, 5);
+                }
+                
+                if (shift.break_start && shift.break_end) {
+                    document.getElementById('hasBreak').checked = true;
+                    document.getElementById('breakInputs').style.display = 'grid';
+                    document.getElementById('breakStart').value = shift.break_start.substring(0, 5);
+                    document.getElementById('breakEnd').value = shift.break_end.substring(0, 5);
+                }
+                
+                updateTimes();
+                document.getElementById('shiftModal').classList.add('active');
+                
+            } catch (err) {
+                console.error('Edit shift error:', err);
+            }
+        }
+
+        async function duplicateShift(shiftId) {
+            event.stopPropagation();
+            if (isReadOnly) return;
+            
+            if (!confirm('Dupliquer ce shift pour demain ?')) return;
+            
+            try {
+                // Get original shift
+                const { data: original, error: fetchError } = await supabase
+                    .from('shifts')
+                    .select('*')
+                    .eq('id', shiftId)
+                    .single();
+                
+                if (fetchError || !original) {
+                    alert('Erreur lors de la duplication');
+                    return;
+                }
+                
+                // Create copy for next day
+                const nextDay = new Date(original.date);
+                nextDay.setDate(nextDay.getDate() + 1);
+                
+                const newShift = {
+                    agent_id: original.agent_id,
+                    date: nextDay.toISOString().split('T')[0],
+                    type: original.type,
+                    timezone: original.timezone || 'Europe/Paris',
+                    start_time: original.start_time,
+                    end_time: original.end_time,
+                    break_start: original.break_start,
+                    break_end: original.break_end,
+                    created_by: currentUser.email  // ← AJOUTÉ POUR GAMIFICATION
+                };
+                
+                const { error: insertError } = await supabase
+                    .from('shifts')
+                    .insert([newShift]);
+                
+                if (insertError) throw insertError;
+                
+                loadShifts();
+                alert('Shift dupliqué pour demain');
+                
+            } catch (err) {
+                console.error('Duplicate error:', err);
+                alert('Erreur lors de la duplication');
+            }
+        }
+
+        async function deleteShiftClick(shiftId) {
+            event.stopPropagation();
+            if (isReadOnly) return;
+            
+            if (!confirm('Supprimer ce shift ?')) return;
+            
+            try {
+                const { error } = await supabase
+                    .from('shifts')
+                    .delete()
+                    .eq('id', shiftId);
+                
+                if (error) throw error;
+                
+                loadShifts();
+                
+            } catch (err) {
+                console.error('Delete error:', err);
+                alert('Erreur suppression');
+            }
+        }
+
+        async function deleteShift() {
+            if (!currentEditShiftId) return;
+            
+            if (!confirm('Supprimer ce shift ?')) return;
+            
+            try {
+                const { error } = await supabase
+                    .from('shifts')
+                    .delete()
+                    .eq('id', currentEditShiftId);
+                
+                if (error) throw error;
+                
+                closeModal();
+                loadShifts();
+                
+            } catch (err) {
+                console.error('Delete error:', err);
+                alert('Erreur suppression');
+            }
+        }
+
+        function updateTimes() {
+            const type = document.getElementById('shiftType').value;
+            const timeInputs = document.getElementById('timeInputs');
+            const breakInputs = document.getElementById('breakInputs');
+            
+            if (type === 'off') {
+                timeInputs.style.display = 'none';
+                breakInputs.style.display = 'none';
+                document.getElementById('hasBreak').checked = false;
+            } else {
+                timeInputs.style.display = 'grid';
+                
+                const times = {
+                    morning: { start: '06:00', end: '14:00', break_start: '10:00', break_end: '10:30' },
+                    afternoon: { start: '13:00', end: '21:00', break_start: '17:00', break_end: '17:30' },
+                    night: { start: '21:00', end: '06:00', break_start: '02:00', break_end: '02:30' }
+                };
+                
+                if (times[type]) {
+                    document.getElementById('shiftStart').value = times[type].start;
+                    document.getElementById('shiftEnd').value = times[type].end;
+                    document.getElementById('hasBreak').checked = true;
+                    document.getElementById('breakInputs').style.display = 'grid';
+                    document.getElementById('breakStart').value = times[type].break_start;
+                    document.getElementById('breakEnd').value = times[type].break_end;
+                }
+            }
+        }
+
+        function toggleBreak() {
+            const hasBreak = document.getElementById('hasBreak').checked;
+            document.getElementById('breakInputs').style.display = hasBreak ? 'grid' : 'none';
+        }
+
+        function closeModal() {
+            document.getElementById('shiftModal').classList.remove('active');
+        }
+
+        // Form submission
+        document.getElementById('shiftForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const shiftData = {
+                agent_id: document.getElementById('shiftAgent').value,
+                date: document.getElementById('shiftDate').value,
+                type: document.getElementById('shiftType').value,
+                timezone: document.getElementById('shiftTimezone').value,
+                created_by: currentUser.email  // ← AJOUTÉ POUR GAMIFICATION
+            };
+            
+            if (shiftData.type !== 'off') {
+                shiftData.start_time = document.getElementById('shiftStart').value;
+                shiftData.end_time = document.getElementById('shiftEnd').value;
+                
+                if (document.getElementById('hasBreak').checked) {
+                    shiftData.break_start = document.getElementById('breakStart').value;
+                    shiftData.break_end = document.getElementById('breakEnd').value;
+                }
+            }
+            
+            try {
+                if (currentEditShiftId) {
+                    // Update existing
+                    const { error } = await supabase
+                        .from('shifts')
+                        .update(shiftData)
+                        .eq('id', currentEditShiftId);
+                    
+                    if (error) throw error;
+                } else {
+                    // Create new
+                    const { error } = await supabase
+                        .from('shifts')
+                        .insert([shiftData]);
+                    
+                    if (error) throw error;
+                }
+                
+                closeModal();
+                loadShifts();
+                showTimezoneNotification('Shift enregistré avec succès');
+                
+            } catch (err) {
+                console.error('Save error:', err);
+                alert('Erreur sauvegarde');
+            }
+        });
+
+        // Week navigation
+        function previousWeek() {
+            currentWeek.setDate(currentWeek.getDate() - 7);
+            generateGrid();
+        }
+
+        function nextWeek() {
+            currentWeek.setDate(currentWeek.getDate() + 7);
+            generateGrid();
+        }
+
+        // Utilities
+        function getStartOfWeek(date) {
+            const d = new Date(date);
+            const day = d.getDay();
+            const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+            return new Date(d.setDate(diff));
+        }
+
+        function getWeekNumber(date) {
+            const firstDayOfYear = new Date(date.getFullYear(), 0, 1);
+            const pastDaysOfYear = (date - firstDayOfYear) / 86400000;
+            return Math.ceil((pastDaysOfYear + firstDayOfYear.getDay() + 1) / 7);
+        }
+
+        function isDateToday(date) {
+            const today = new Date();
+            return date.toDateString() === today.toDateString();
+        }
+
+        // Close modal on outside click
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>

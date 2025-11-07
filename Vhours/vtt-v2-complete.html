@@ -1,0 +1,2670 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VTT v2 - Voyey Time Tracking</title>
+    
+    <!-- Flatpickr CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/material_purple.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #764ba2;
+            --primary-dark: #5a3780;
+            --secondary: #667eea;
+            --success: #00d2d3;
+            --warning: #f093fb;
+            --danger: #f45c43;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --border: #dee2e6;
+            
+            /* Couleurs secteurs */
+            --sector-blc: #3498db;
+            --sector-dl: #9b59b6;
+            --sector-sav: #e67e22;
+            --sector-manager: #2ecc71;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Container */
+        .app-wrapper {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        /* Header */
+        .app-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .app-title {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+        }
+
+        .app-subtitle {
+            color: #6c757d;
+            font-size: 1.1rem;
+        }
+
+        /* Navigation */
+        .nav-bar {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 1000;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            max-width: 600px;
+        }
+
+        .nav-btn {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            background: var(--primary);
+            color: white;
+        }
+        
+        .nav-btn.nav-module {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+            border: 2px solid var(--primary);
+            font-weight: 600;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--dark);
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(118, 75, 162, 0.1);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(118, 75, 162, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e, #38ef7d);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349, #f45c43);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn-large {
+            padding: 20px 40px;
+            font-size: 1.2rem;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        /* Clock Display */
+        .clock-container {
+            background: var(--light);
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .digital-clock {
+            font-size: 4rem;
+            font-weight: 200;
+            color: var(--primary);
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .work-timer {
+            font-size: 1.3rem;
+            color: #6c757d;
+        }
+
+        .clock-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .clock-buttons-single {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        /* Session Info */
+        .session-info {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+
+        .session-info h4 {
+            color: #0066cc;
+            margin-bottom: 10px;
+        }
+
+        .session-times {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .time-slot {
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .time-slot strong {
+            color: var(--primary);
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-warning { color: var(--warning); }
+        .stat-danger { color: var(--danger); }
+        .stat-success { color: var(--success); }
+
+        /* Sector Badge */
+        .sector-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .sector-badge.BLC { background: var(--sector-blc); color: white; }
+        .sector-badge.DL { background: var(--sector-dl); color: white; }
+        .sector-badge.SAV { background: var(--sector-sav); color: white; }
+        .sector-badge.MANAGER { background: var(--sector-manager); color: white; }
+
+        /* Sector Stats */
+        .sector-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+            padding: 20px;
+            background: var(--light);
+            border-radius: 12px;
+        }
+
+        .sector-stat {
+            text-align: center;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border: 2px solid transparent;
+        }
+
+        .sector-stat.BLC { border-color: var(--sector-blc); }
+        .sector-stat.DL { border-color: var(--sector-dl); }
+        .sector-stat.SAV { border-color: var(--sector-sav); }
+        .sector-stat.MANAGER { border-color: var(--sector-manager); }
+
+        .sector-count {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .sector-name {
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #6c757d;
+        }
+
+        /* Agent Cards (Manager View) */
+        .agents-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .agent-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .agent-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            border-color: var(--primary);
+        }
+
+        .agent-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .agent-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .agent-info {
+            font-size: 0.85rem;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .agent-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-active {
+            background: #d4f4dd;
+            color: #28a745;
+        }
+
+        .badge-inactive {
+            background: var(--light);
+            color: #6c757d;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 2000;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 900px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s;
+        }
+
+        @keyframes slideUp {
+            from { 
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to { 
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6c757d;
+            transition: color 0.3s;
+        }
+
+        .modal-close:hover {
+            color: var(--danger);
+        }
+
+        /* Form Grid */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .form-grid .form-group {
+            margin-bottom: 0;
+        }
+
+        /* Table */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .data-table thead {
+            background: var(--light);
+        }
+
+        .data-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--dark);
+            border-bottom: 2px solid var(--border);
+        }
+
+        .data-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .data-table tbody tr:hover {
+            background: #fafafa;
+        }
+
+        .session-row {
+            background: #f8f9fa;
+        }
+
+        .session-type {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .session-morning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .session-afternoon {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        /* Filters */
+        .filters-container {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: end;
+            margin-bottom: 30px;
+        }
+
+        .filter-item {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        /* Toast Notifications */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 15px 25px;
+            border-radius: 8px;
+            display: none;
+            z-index: 3000;
+            animation: slideDown 0.3s;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -20px);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        .toast-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .toast-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .toast-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        /* Loading */
+        .spinner {
+            border: 3px solid var(--light);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            text-align: center;
+            color: #6c757d;
+            margin-top: 10px;
+        }
+
+        /* Progress Bar */
+        .progress-wrapper {
+            margin: 30px 0;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+
+        .progress-bar {
+            height: 12px;
+            background: var(--border);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 6px;
+        }
+
+        .progress-fill.warning {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+        }
+
+        .progress-fill.danger {
+            background: linear-gradient(135deg, #eb3349, #f45c43);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .app-wrapper {
+                max-width: 100%;
+            }
+            
+            .card {
+                padding: 20px;
+                border-radius: 12px;
+            }
+            
+            .app-title {
+                font-size: 2rem;
+            }
+            
+            .digital-clock {
+                font-size: 2.5rem;
+            }
+            
+            .clock-buttons {
+                grid-template-columns: 1fr;
+            }
+            
+            .btn-large {
+                padding: 15px 20px;
+                font-size: 1rem;
+            }
+            
+            .filters-container {
+                flex-direction: column;
+            }
+            
+            .filter-item {
+                width: 100%;
+            }
+
+            .modal-content {
+                width: 95%;
+                padding: 20px;
+                max-height: 90vh;
+            }
+
+            .data-table {
+                font-size: 0.8rem;
+            }
+            
+            .data-table th,
+            .data-table td {
+                padding: 8px 4px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .sector-stats {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+                padding: 15px;
+            }
+            
+            .sector-stat {
+                padding: 10px;
+            }
+            
+            .sector-count {
+                font-size: 1.5rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+            
+            .stat-card {
+                padding: 15px;
+            }
+            
+            .stat-value {
+                font-size: 1.8rem;
+            }
+            
+            .stat-label {
+                font-size: 0.75rem;
+            }
+            
+            .agents-grid {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+            
+            .agent-card {
+                padding: 15px;
+            }
+            
+            .agent-name {
+                font-size: 1rem;
+            }
+            
+            .agent-info {
+                font-size: 0.75rem;
+            }
+            
+            .nav-bar {
+                top: 10px;
+                right: 10px;
+                flex-direction: column;
+                gap: 5px;
+                max-width: 150px;
+            }
+            
+            .nav-btn {
+                padding: 8px 12px;
+                font-size: 12px;
+                width: 100%;
+                text-align: left;
+            }
+            
+            .nav-btn.nav-module {
+                font-size: 11px;
+                padding: 7px 10px;
+            }
+            
+            .session-times {
+                grid-template-columns: 1fr;
+            }
+            
+            .time-slot {
+                padding: 8px;
+            }
+            
+            /* Prevent horizontal scroll */
+            html, body {
+                overflow-x: hidden;
+                max-width: 100%;
+            }
+            
+            /* Fix agent header on mobile */
+            .agent-header {
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            
+            .agent-header > div:first-child {
+                flex: 1 1 100%;
+            }
+            
+            /* Fix buttons on mobile */
+            button {
+                -webkit-tap-highlight-color: transparent;
+                touch-action: manipulation;
+            }
+            
+            /* Fix modal on very small screens */
+            @media (max-height: 600px) {
+                .modal-content {
+                    max-height: 95vh;
+                    margin: 10px;
+                }
+            }
+
+            /* Hours comparison responsive */
+            #hoursComparison > div:last-child {
+                grid-template-columns: 1fr !important;
+                gap: 10px !important;
+            }
+        }
+        
+        /* Extra small devices */
+        @media (max-width: 400px) {
+            .app-title {
+                font-size: 1.5rem;
+            }
+            
+            .digital-clock {
+                font-size: 2rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .sector-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Hide sections */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Daily hours indicator */
+        .daily-target {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        .daily-target strong {
+            color: #0066cc;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <div class="nav-bar hidden" id="navBar">
+        <button class="nav-btn nav-module" onclick="window.location.href='vtt-analytics.html'">
+            📊 Analytics
+        </button>
+        <button class="nav-btn nav-module" onclick="window.location.href='vtt-planning.html'">
+            📅 Planning
+        </button>
+        <button class="nav-btn nav-module" onclick="window.location.href='vtt-gamification.html'">
+            🏆 Gamification
+        </button>
+        <div style="width: 100%; height: 1px;"></div>
+        <button class="nav-btn" onclick="showCreateAgentModal()" id="btnCreateAgent">
+            ➕ Créer Agent
+        </button>
+        <button class="nav-btn" onclick="exportCSV()" id="btnExport">
+            📥 Export
+        </button>
+        <button class="nav-btn" onclick="logout()">
+            🚪 Déconnexion
+        </button>
+    </div>
+
+    <div class="app-wrapper">
+        <!-- Header -->
+        <div class="card">
+            <div class="app-header">
+                <h1 class="app-title">VTT</h1>
+                <p class="app-subtitle">Voyey Time Tracking v2</p>
+            </div>
+
+            <!-- Login Section -->
+            <div id="loginSection">
+                <div class="form-group">
+                    <label for="loginInput">Identifiant</label>
+                    <input 
+                        type="text" 
+                        id="loginInput" 
+                        placeholder="Votre prénom ou mot de passe spécial"
+                        onkeypress="if(event.key==='Enter') login()"
+                    >
+                </div>
+                <button class="btn btn-primary btn-block" onclick="login()">
+                    Se connecter
+                </button>
+                <div style="margin-top: 15px; text-align: center; color: #6c757d; font-size: 0.9rem;">
+                    💡 Les agents se connectent avec leur prénom uniquement
+                </div>
+            </div>
+
+            <!-- Agent Section -->
+            <div id="agentSection" class="hidden">
+                <h2 style="margin-bottom: 5px;">
+                    Bonjour <span id="agentName"></span> 👋
+                    <span class="sector-badge" id="agentSectorBadge"></span>
+                </h2>
+                <p style="color: #6c757d;">Excellente journée chez VOYEY !</p>
+                
+                <!-- Sync Status -->
+                <div id="syncStatus" style="display: none; padding: 15px; background: #f0f9ff; border: 1px solid #0284c7; border-radius: 8px; margin: 15px 0;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <span id="syncIcon" style="font-size: 24px;">⏰</span>
+                        <div>
+                            <div id="syncTitle" style="font-weight: 600; color: #1e293b;">Chargement...</div>
+                            <div id="syncDetails" style="font-size: 0.875rem; color: #64748b; margin-top: 2px;">Vérification du planning...</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="daily-target">
+                    📍 <strong>Objectif journalier : 7h50</strong> (avec 1h de pause incluse)
+                </div>
+
+                <!-- ✅ MODIFICATION 1: Bloc de comparaison des heures -->
+                <div id="hoursComparison" style="display: none; margin: 15px 0; padding: 15px; background: linear-gradient(135deg, rgba(99, 102, 241, 0.05), rgba(139, 92, 246, 0.05)); border: 1px solid rgba(99, 102, 241, 0.2); border-radius: 8px;">
+                    <div style="font-weight: 600; margin-bottom: 12px; color: var(--dark);">📊 Bilan de la journée</div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px;">
+                        <div style="text-align: center; padding: 10px; background: white; border-radius: 6px;">
+                            <div style="font-size: 11px; color: #6B7280; text-transform: uppercase; letter-spacing: 0.5px;">Attendu</div>
+                            <div style="font-size: 24px; font-weight: 700; color: #1F2937; margin-top: 4px;">7h50</div>
+                        </div>
+                        <div style="text-align: center; padding: 10px; background: white; border-radius: 6px;">
+                            <div style="font-size: 11px; color: #6B7280; text-transform: uppercase; letter-spacing: 0.5px;">Réalisé</div>
+                            <div id="actualHours" style="font-size: 24px; font-weight: 700; color: #6366F1; margin-top: 4px;">0h00</div>
+                        </div>
+                        <div style="text-align: center; padding: 10px; background: white; border-radius: 6px;">
+                            <div style="font-size: 11px; color: #6B7280; text-transform: uppercase; letter-spacing: 0.5px;">Différence</div>
+                            <div id="hoursDiff" style="font-size: 24px; font-weight: 700; margin-top: 4px;">-7h50</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="session-info hidden" id="sessionInfo">
+                    <h4>📅 Sessions d'aujourd'hui</h4>
+                    <div class="session-times" id="sessionTimes">
+                        <!-- Dynamically filled -->
+                    </div>
+                </div>
+                
+                <div class="clock-container">
+                    <div class="digital-clock" id="digitalClock">00:00:00</div>
+                    <div class="work-timer" id="workTimer">Prêt à commencer</div>
+                    
+                    <div class="clock-buttons" id="clockButtonsGrid">
+                        <button class="btn btn-success btn-large" id="btnMorningStart" onclick="startMorning()">
+                            ☀️ Début Matin
+                        </button>
+                        <button class="btn btn-warning btn-large" id="btnMorningEnd" onclick="endMorning()" disabled>
+                            🍽️ Pause Déjeuner
+                        </button>
+                        <button class="btn btn-success btn-large" id="btnAfternoonStart" onclick="startAfternoon()" disabled>
+                            ☕ Début Après-midi
+                        </button>
+                        <button class="btn btn-danger btn-large" id="btnAfternoonEnd" onclick="endAfternoon()" disabled>
+                            🏁 Fin Journée
+                        </button>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="statToday">0h00</div>
+                        <div class="stat-label">Aujourd'hui</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statWeek">0h00</div>
+                        <div class="stat-label">Cette semaine</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statRemaining">39h</div>
+                        <div class="stat-label">Restant</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value stat-warning" id="statOvertime">0h00</div>
+                        <div class="stat-label">Heures sup</div>
+                    </div>
+                </div>
+
+                <div class="progress-wrapper">
+                    <div class="progress-header">
+                        <span>Progression hebdomadaire</span>
+                        <span id="progressText">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="progress-header" style="margin-top: 10px;">
+                        <span>📍 Normal: 39h</span>
+                        <span style="color: var(--danger);">⚠️ Maximum: 43h</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Manager Section -->
+            <div id="managerSection" class="hidden">
+                <h2>Dashboard Manager</h2>
+                
+                <!-- Sector Stats -->
+                <div class="sector-stats">
+                    <div class="sector-stat BLC">
+                        <div class="sector-count" id="sectorCountBLC">0</div>
+                        <div class="sector-name">BLC</div>
+                    </div>
+                    <div class="sector-stat DL">
+                        <div class="sector-count" id="sectorCountDL">0</div>
+                        <div class="sector-name">DL</div>
+                    </div>
+                    <div class="sector-stat SAV">
+                        <div class="sector-count" id="sectorCountSAV">0</div>
+                        <div class="sector-name">SAV</div>
+                    </div>
+                    <div class="sector-stat MANAGER">
+                        <div class="sector-count" id="sectorCountMANAGER">0</div>
+                        <div class="sector-name">MANAGER</div>
+                    </div>
+                </div>
+                
+                <div class="filters-container">
+                    <div class="filter-item">
+                        <label>Période</label>
+                        <select id="periodSelect" onchange="handlePeriodChange()">
+                            <option value="today">Aujourd'hui</option>
+                            <option value="week" selected>Cette semaine</option>
+                            <option value="lastweek">Semaine dernière</option>
+                            <option value="month">Ce mois</option>
+                            <option value="custom">Personnalisé</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label>Secteur</label>
+                        <select id="sectorFilter" onchange="refreshManagerData()">
+                            <option value="">Tous les secteurs</option>
+                            <option value="BLC">BLC</option>
+                            <option value="DL">DL</option>
+                            <option value="SAV">SAV</option>
+                            <option value="MANAGER">MANAGER</option>
+                        </select>
+                    </div>
+                    <div class="filter-item hidden" id="dateRangeContainer">
+                        <label>Sélectionner dates</label>
+                        <input type="text" id="dateRange" placeholder="Cliquez pour sélectionner">
+                    </div>
+                    <div class="filter-item">
+                        <button class="btn btn-outline" onclick="refreshManagerData()">
+                            🔄 Actualiser
+                        </button>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="managerStatAgents">0</div>
+                        <div class="stat-label">Agents Total</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value stat-success" id="managerStatActive">0</div>
+                        <div class="stat-label">Actifs maintenant</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="managerStatAvg">0h00</div>
+                        <div class="stat-label">Moyenne</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value stat-warning" id="managerStatOvertime">0h00</div>
+                        <div class="stat-label">Total heures sup</div>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 30px;">Agents</h3>
+                <div id="agentsGrid" class="agents-grid">
+                    <div style="text-align: center; padding: 40px;">
+                        <div class="spinner"></div>
+                        <div class="loading-text">Chargement...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Agent Modal -->
+    <div id="createAgentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Créer un nouvel agent</h3>
+                <button class="modal-close" onclick="closeCreateAgentModal()">&times;</button>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Prénom *</label>
+                    <input type="text" id="newAgentFirstName" placeholder="Ex: Jean">
+                </div>
+                <div class="form-group">
+                    <label>Email *</label>
+                    <input type="email" id="newAgentEmail" placeholder="Ex: jean@voyey.com">
+                </div>
+                <div class="form-group">
+                    <label>Secteur *</label>
+                    <select id="newAgentSector">
+                        <option value="DL">DL</option>
+                        <option value="BLC">BLC</option>
+                        <option value="SAV">SAV</option>
+                        <option value="MANAGER">MANAGER</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Nom (optionnel)</label>
+                    <input type="text" id="newAgentLastName" placeholder="Ex: Dupont">
+                </div>
+            </div>
+            <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end;">
+                <button class="btn btn-outline" onclick="closeCreateAgentModal()">Annuler</button>
+                <button class="btn btn-primary" onclick="createAgent()">Créer Agent</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Agent Modal -->
+    <div id="editAgentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Modifier l'agent</h3>
+                <button class="modal-close" onclick="closeEditAgentModal()">&times;</button>
+            </div>
+            <div class="form-grid">
+                <input type="hidden" id="editAgentId">
+                <div class="form-group">
+                    <label>Prénom *</label>
+                    <input type="text" id="editAgentFirstName" placeholder="Ex: Jean">
+                </div>
+                <div class="form-group">
+                    <label>Email *</label>
+                    <input type="email" id="editAgentEmail" placeholder="Ex: jean@voyey.com">
+                </div>
+                <div class="form-group">
+                    <label>Secteur *</label>
+                    <select id="editAgentSector">
+                        <option value="DL">DL</option>
+                        <option value="BLC">BLC</option>
+                        <option value="SAV">SAV</option>
+                        <option value="MANAGER">MANAGER</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Nom (optionnel)</label>
+                    <input type="text" id="editAgentLastName" placeholder="Ex: Dupont">
+                </div>
+                <div class="form-group">
+                    <label>Statut</label>
+                    <select id="editAgentActive">
+                        <option value="true">Actif</option>
+                        <option value="false">Inactif</option>
+                    </select>
+                </div>
+            </div>
+            <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end;">
+                <button class="btn btn-danger" onclick="deleteAgent()" style="margin-right: auto;">Supprimer</button>
+                <button class="btn btn-outline" onclick="closeEditAgentModal()">Annuler</button>
+                <button class="btn btn-primary" onclick="updateAgent()">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Agent Detail Modal -->
+    <div id="agentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalAgentName">Détails Agent</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div id="modalBody">
+                <!-- Dynamic content -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/fr.js"></script>
+    
+    <script>
+        // ========================================
+        // CONFIGURATION
+        // ========================================
+        const SUPABASE_URL = 'https://qkxggtrmpgqjbwlaoztn.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFreGdndHJtcGdxamJ3bGFvenRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIyMTk0MTMsImV4cCI6MjA1Nzc5NTQxM30.15FcEwSRAjCjKKKtilh4jbJ4I7NGC3WXogOHgu_i4bw';
+        
+        // Initialize Supabase
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        
+        // Global variables
+        let currentUser = null;
+        let currentMorningSession = null;
+        let currentAfternoonSession = null;
+        let workTimer = null;
+        let clockTimer = null;
+        let dateRangePicker = null;
+        
+        // Constants
+        const DAILY_HOURS = 7.83; // 7h50 en décimal
+        const BREAK_HOURS = 1; // 1h de pause
+        const WORK_HOURS = DAILY_HOURS; // Total attendu par jour
+        
+        // ========================================
+        // INITIALIZATION
+        // ========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initClock();
+            checkSavedUser();
+            initDateRangePicker();
+        });
+        
+        function checkSavedUser() {
+            const saved = localStorage.getItem('vttUser');
+            if (saved) {
+                currentUser = JSON.parse(saved);
+                showDashboard();
+            }
+        }
+        
+        function initClock() {
+            updateClock();
+            clockTimer = setInterval(updateClock, 1000);
+        }
+        
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            
+            const elem = document.getElementById('digitalClock');
+            if (elem) {
+                elem.textContent = `${hours}:${minutes}:${seconds}`;
+            }
+        }
+        
+        function initDateRangePicker() {
+            flatpickr.localize(flatpickr.l10ns.fr);
+            dateRangePicker = flatpickr("#dateRange", {
+                mode: "range",
+                dateFormat: "d/m/Y",
+                locale: "fr",
+                onChange: function(selectedDates) {
+                    if (selectedDates.length === 2) {
+                        refreshManagerData();
+                    }
+                }
+            });
+        }
+        
+        // ========================================
+        // AUTHENTICATION
+        // ========================================
+        async function login() {
+            const input = document.getElementById('loginInput').value.trim();
+            
+            if (!input) {
+                showToast('error', 'Veuillez entrer votre prénom');
+                return;
+            }
+            
+            try {
+                // Manager login (special password)
+                if (input === 'Voyey97@manager') {
+                    currentUser = {
+                        id: 'manager',
+                        email: 'manager@voyey.com',
+                        name: 'Manager',
+                        role: 'manager',
+                        sector: 'MANAGER'
+                    };
+                    localStorage.setItem('vttUser', JSON.stringify(currentUser));
+                    showDashboard();
+                    showToast('success', '✅ Connexion Manager');
+                    return;
+                }
+                
+                // Agent login by first name only
+                const { data: users, error } = await supabase
+                    .from('users')
+                    .select('*')
+                    .eq('role', 'agent')
+                    .ilike('first_name', input);
+                
+                if (error) {
+                    console.error('Login error:', error);
+                    showToast('error', 'Erreur de connexion');
+                    return;
+                }
+                
+                if (!users || users.length === 0) {
+                    showToast('error', 'Accès refusé - Agent non reconnu');
+                    return;
+                }
+                
+                // If multiple users with same name, take the first one
+                const user = users[0];
+                
+                currentUser = {
+                    id: user.id,
+                    email: user.email,
+                    name: user.first_name,
+                    role: user.role,
+                    sector: user.sector || 'DL'
+                };
+                
+                localStorage.setItem('vttUser', JSON.stringify(currentUser));
+                showDashboard();
+                showToast('success', `✅ Bienvenue ${currentUser.name} !`);
+                
+            } catch (err) {
+                console.error('Login error:', err);
+                showToast('error', 'Erreur de connexion');
+            }
+        }
+        
+        function logout() {
+            if (workTimer) clearInterval(workTimer);
+            localStorage.removeItem('vttUser');
+            window.location.reload();
+        }
+        
+        // ========================================
+        // DASHBOARD DISPLAY
+        // ========================================
+        function showDashboard() {
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('navBar').classList.remove('hidden');
+            
+            if (currentUser.role === 'manager') {
+                document.getElementById('managerSection').classList.remove('hidden');
+                document.getElementById('btnCreateAgent').classList.remove('hidden');
+                loadManagerDashboard();
+            } else {
+                document.getElementById('agentSection').classList.remove('hidden');
+                document.getElementById('agentName').textContent = currentUser.name;
+                document.getElementById('agentSectorBadge').textContent = currentUser.sector;
+                document.getElementById('agentSectorBadge').className = `sector-badge ${currentUser.sector}`;
+                document.getElementById('btnCreateAgent').classList.add('hidden');
+                loadAgentDashboard();
+            }
+        }
+        
+        // ========================================
+        // AGENT FUNCTIONS - DOUBLE POINTAGE
+        // ========================================
+        // ✅ MODIFICATION 3: Ajouter updateHoursComparison() à la fonction loadAgentDashboard
+        async function loadAgentDashboard() {
+            await checkTodaySessions();
+            await checkShiftSync();
+            await loadAgentStats();
+            await updateHoursComparison(); // ← LIGNE AJOUTÉE
+        }
+        
+        // New function to check synchronization with planning
+        async function checkShiftSync() {
+            try {
+                const today = new Date().toISOString().split('T')[0];
+                
+                // Check if there's a planned shift for today
+                const { data: shifts, error: shiftError } = await supabase
+                    .from('shifts')
+                    .select('*')
+                    .eq('agent_id', currentUser.id)
+                    .eq('date', today);
+                
+                if (shiftError || !shifts || shifts.length === 0) {
+                    // No shift planned - hide sync status
+                    document.getElementById('syncStatus').style.display = 'none';
+                    return;
+                }
+                
+                const plannedShift = shifts[0];
+                const plannedStart = plannedShift.start_time || '06:00';
+                const plannedEnd = plannedShift.end_time || '14:00';
+                
+                // Get actual clock-in if exists
+                const { data: pointage } = await supabase
+                    .from('vhours')
+                    .select('*')
+                    .eq('agent_email', currentUser.email)
+                    .eq('date', today)
+                    .order('clock_in', { ascending: true });
+                
+                const syncStatus = document.getElementById('syncStatus');
+                const syncIcon = document.getElementById('syncIcon');
+                const syncTitle = document.getElementById('syncTitle');
+                const syncDetails = document.getElementById('syncDetails');
+                
+                syncStatus.style.display = 'block';
+                
+                if (!pointage || pointage.length === 0) {
+                    // Shift planned but not clocked in yet
+                    syncStatus.style.background = '#fef3c7';
+                    syncStatus.style.borderColor = '#f59e0b';
+                    syncIcon.textContent = '⏰';
+                    syncTitle.textContent = `Shift prévu à ${plannedStart}`;
+                    syncDetails.textContent = `N'oubliez pas de pointer votre arrivée`;
+                } else {
+                    // Compare planned vs actual
+                    const firstPointage = pointage[0];
+                    const clockIn = new Date(firstPointage.clock_in);
+                    const plannedTime = new Date(`${today} ${plannedStart}`);
+                    const diffMinutes = Math.round((clockIn - plannedTime) / 60000);
+                    
+                    if (diffMinutes <= -5) {
+                        // Early
+                        syncStatus.style.background = '#dbeafe';
+                        syncStatus.style.borderColor = '#3b82f6';
+                        syncIcon.textContent = '⚡';
+                        syncTitle.textContent = `En avance de ${Math.abs(diffMinutes)} minutes !`;
+                        syncDetails.textContent = `Shift prévu à ${plannedStart}, arrivé à ${clockIn.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}`;
+                    } else if (diffMinutes <= 5) {
+                        // On time
+                        syncStatus.style.background = '#d1fae5';
+                        syncStatus.style.borderColor = '#10b981';
+                        syncIcon.textContent = '✅';
+                        syncTitle.textContent = 'Parfait, vous êtes à l\'heure !';
+                        syncDetails.textContent = `Ponctualité respectée (tolérance ±5 min)`;
+                    } else {
+                        // Late
+                        syncStatus.style.background = '#fee2e2';
+                        syncStatus.style.borderColor = '#ef4444';
+                        syncIcon.textContent = '⚠️';
+                        syncTitle.textContent = `Retard de ${diffMinutes} minutes`;
+                        syncDetails.textContent = `Shift prévu à ${plannedStart}, arrivé à ${clockIn.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}`;
+                    }
+                }
+                
+            } catch (err) {
+                console.error('Check shift sync error:', err);
+                document.getElementById('syncStatus').style.display = 'none';
+            }
+        }
+        
+        // ✅ MODIFICATION 2: Nouvelle fonction updateHoursComparison
+        async function updateHoursComparison() {
+            try {
+                const today = new Date().toISOString().split('T')[0];
+                
+                const { data, error } = await supabase
+                    .from('vhours')
+                    .select('*')
+                    .eq('agent_email', currentUser.email)
+                    .eq('date', today);
+                
+                if (error || !data) return;
+                
+                // Calculer le total
+                let totalMinutes = 0;
+                data.forEach(session => {
+                    if (session.total_minutes) {
+                        totalMinutes += session.total_minutes;
+                    } else if (session.clock_in && !session.clock_out) {
+                        // Session en cours
+                        const start = new Date(session.clock_in);
+                        const now = new Date();
+                        const currentMinutes = Math.floor((now - start) / 60000);
+                        totalMinutes += currentMinutes;
+                    }
+                });
+                
+                // Heures attendues (7h50 = 470 minutes)
+                const expectedMinutes = 470;
+                const diffMinutes = totalMinutes - expectedMinutes;
+                
+                // Formater
+                const formatTime = (minutes) => {
+                    const absMinutes = Math.abs(minutes);
+                    const hours = Math.floor(absMinutes / 60);
+                    const mins = absMinutes % 60;
+                    return `${hours}h${String(mins).padStart(2, '0')}`;
+                };
+                
+                // Afficher
+                const comparisonDiv = document.getElementById('hoursComparison');
+                if (comparisonDiv) {
+                    comparisonDiv.style.display = 'block';
+                    
+                    document.getElementById('actualHours').textContent = formatTime(totalMinutes);
+                    
+                    const diffElement = document.getElementById('hoursDiff');
+                    if (diffMinutes >= 0) {
+                        diffElement.textContent = '+' + formatTime(diffMinutes);
+                        diffElement.style.color = '#10B981';
+                    } else {
+                        diffElement.textContent = '-' + formatTime(Math.abs(diffMinutes));
+                        diffElement.style.color = '#EF4444';
+                    }
+                }
+            } catch (err) {
+                console.error('Update hours comparison error:', err);
+            }
+        }
+        
+        async function checkTodaySessions() {
+            try {
+                const today = new Date().toISOString().split('T')[0];
+                
+                // Get all today's sessions
+                const { data, error } = await supabase
+                    .from('vhours')
+                    .select('*')
+                    .eq('agent_email', currentUser.email)
+                    .eq('date', today)
+                    .order('clock_in', { ascending: true });
+                
+                if (error) {
+                    console.error('Check sessions error:', error);
+                    return;
+                }
+                
+                if (data && data.length > 0) {
+                    // Update session display
+                    document.getElementById('sessionInfo').classList.remove('hidden');
+                    let sessionsHTML = '';
+                    
+                    data.forEach((session, index) => {
+                        const type = index === 0 ? 'Matin' : 'Après-midi';
+                        const clockIn = session.clock_in ? 
+                            new Date(session.clock_in).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) : '-';
+                        const clockOut = session.clock_out ? 
+                            new Date(session.clock_out).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) : 'En cours';
+                        
+                        sessionsHTML += `
+                            <div class="time-slot">
+                                <strong>${type}:</strong><br>
+                                ${clockIn} - ${clockOut}
+                            </div>
+                        `;
+                        
+                        // Store current sessions
+                        if (index === 0) {
+                            currentMorningSession = session;
+                            if (!session.clock_out) {
+                                // Morning in progress
+                                document.getElementById('btnMorningStart').disabled = true;
+                                document.getElementById('btnMorningEnd').disabled = false;
+                                startWorkTimer(new Date(session.clock_in));
+                            } else {
+                                // Morning finished
+                                document.getElementById('btnMorningStart').disabled = true;
+                                document.getElementById('btnMorningEnd').disabled = true;
+                                document.getElementById('btnAfternoonStart').disabled = false;
+                            }
+                        } else if (index === 1) {
+                            currentAfternoonSession = session;
+                            if (!session.clock_out) {
+                                // Afternoon in progress
+                                document.getElementById('btnAfternoonStart').disabled = true;
+                                document.getElementById('btnAfternoonEnd').disabled = false;
+                                startWorkTimer(new Date(session.clock_in));
+                            } else {
+                                // Day finished
+                                document.getElementById('btnMorningStart').disabled = true;
+                                document.getElementById('btnMorningEnd').disabled = true;
+                                document.getElementById('btnAfternoonStart').disabled = true;
+                                document.getElementById('btnAfternoonEnd').disabled = true;
+                                document.getElementById('workTimer').textContent = 'Journée terminée ✅';
+                            }
+                        }
+                    });
+                    
+                    document.getElementById('sessionTimes').innerHTML = sessionsHTML;
+                }
+                
+            } catch (err) {
+                console.error('Check sessions error:', err);
+            }
+        }
+        
+        async function startMorning() {
+            try {
+                const now = new Date();
+                
+                const { data, error } = await supabase
+                    .from('vhours')
+                    .insert([{
+                        user_id: currentUser.id,
+                        agent_email: currentUser.email,
+                        agent_name: currentUser.name,
+                        clock_in: now.toISOString(),
+                        date: now.toISOString().split('T')[0],
+                        notes: 'Matin'
+                    }])
+                    .select()
+                    .single();
+                
+                if (error) {
+                    console.error('Start morning error:', error);
+                    showToast('error', 'Erreur pointage matin');
+                    return;
+                }
+                
+                currentMorningSession = data;
+                document.getElementById('btnMorningStart').disabled = true;
+                document.getElementById('btnMorningEnd').disabled = false;
+                startWorkTimer(now);
+                showToast('success', '☀️ Début de matinée enregistré');
+                checkTodaySessions();
+                loadAgentStats();
+                updateHoursComparison(); // ← LIGNE AJOUTÉE
+                
+            } catch (err) {
+                console.error('Start morning error:', err);
+                showToast('error', 'Erreur pointage');
+            }
+        }
+        
+        // ✅ MODIFICATION 4: Ajouter updateHoursComparison() dans endMorning
+        async function endMorning() {
+            if (!currentMorningSession) return;
+            
+            try {
+                const now = new Date();
+                const clockIn = new Date(currentMorningSession.clock_in);
+                const totalMinutes = Math.floor((now - clockIn) / 60000);
+                
+                const { data, error } = await supabase
+                    .from('vhours')
+                    .update({
+                        clock_out: now.toISOString(),
+                        total_minutes: totalMinutes
+                    })
+                    .eq('id', currentMorningSession.id)
+                    .select()
+                    .single();
+                
+                if (error) {
+                    console.error('End morning error:', error);
+                    showToast('error', 'Erreur fin matinée');
+                    return;
+                }
+                
+                document.getElementById('btnMorningEnd').disabled = true;
+                document.getElementById('btnAfternoonStart').disabled = false;
+                stopWorkTimer();
+                document.getElementById('workTimer').textContent = '🍽️ Pause déjeuner';
+                showToast('success', '🍽️ Fin de matinée - Bon appétit !');
+                checkTodaySessions();
+                loadAgentStats();
+                updateHoursComparison(); // ← LIGNE AJOUTÉE
+                
+            } catch (err) {
+                console.error('End morning error:', err);
+                showToast('error', 'Erreur pointage');
+            }
+        }
+        
+        async function startAfternoon() {
+            try {
+                const now = new Date();
+                
+                const { data, error } = await supabase
+                    .from('vhours')
+                    .insert([{
+                        user_id: currentUser.id,
+                        agent_email: currentUser.email,
+                        agent_name: currentUser.name,
+                        clock_in: now.toISOString(),
+                        date: now.toISOString().split('T')[0],
+                        notes: 'Après-midi'
+                    }])
+                    .select()
+                    .single();
+                
+                if (error) {
+                    console.error('Start afternoon error:', error);
+                    showToast('error', 'Erreur pointage après-midi');
+                    return;
+                }
+                
+                currentAfternoonSession = data;
+                document.getElementById('btnAfternoonStart').disabled = true;
+                document.getElementById('btnAfternoonEnd').disabled = false;
+                startWorkTimer(now);
+                showToast('success', '☕ Début d\'après-midi enregistré');
+                checkTodaySessions();
+                loadAgentStats();
+                updateHoursComparison(); // ← LIGNE AJOUTÉE
+                
+            } catch (err) {
+                console.error('Start afternoon error:', err);
+                showToast('error', 'Erreur pointage');
+            }
+        }
+        
+        // ✅ MODIFICATION 4: Ajouter updateHoursComparison() dans endAfternoon
+        async function endAfternoon() {
+            if (!currentAfternoonSession) return;
+            
+            try {
+                const now = new Date();
+                const clockIn = new Date(currentAfternoonSession.clock_in);
+                const totalMinutes = Math.floor((now - clockIn) / 60000);
+                
+                const { data, error } = await supabase
+                    .from('vhours')
+                    .update({
+                        clock_out: now.toISOString(),
+                        total_minutes: totalMinutes
+                    })
+                    .eq('id', currentAfternoonSession.id)
+                    .select()
+                    .single();
+                
+                if (error) {
+                    console.error('End afternoon error:', error);
+                    showToast('error', 'Erreur fin journée');
+                    return;
+                }
+                
+                document.getElementById('btnAfternoonEnd').disabled = true;
+                stopWorkTimer();
+                document.getElementById('workTimer').textContent = '🏁 Journée terminée - Bravo !';
+                showToast('success', '🏁 Fin de journée - À demain !');
+                checkTodaySessions();
+                loadAgentStats();
+                updateHoursComparison(); // ← LIGNE AJOUTÉE
+                
+            } catch (err) {
+                console.error('End afternoon error:', err);
+                showToast('error', 'Erreur pointage');
+            }
+        }
+        
+        function startWorkTimer(startTime) {
+            const updateTimer = () => {
+                const now = new Date();
+                const diff = now - startTime;
+                const hours = Math.floor(diff / 3600000);
+                const minutes = Math.floor((diff % 3600000) / 60000);
+                const seconds = Math.floor((diff % 60000) / 1000);
+                
+                const h = String(hours).padStart(2, '0');
+                const m = String(minutes).padStart(2, '0');
+                const s = String(seconds).padStart(2, '0');
+                
+                document.getElementById('workTimer').textContent = 
+                    `⏱️ En cours depuis ${h}:${m}:${s}`;
+            };
+            
+            updateTimer();
+            workTimer = setInterval(updateTimer, 1000);
+        }
+        
+        function stopWorkTimer() {
+            if (workTimer) {
+                clearInterval(workTimer);
+                workTimer = null;
+            }
+        }
+        
+        async function loadAgentStats() {
+            try {
+                const now = new Date();
+                const today = now.toISOString().split('T')[0];
+                
+                // Get week start (Monday)
+                const weekStart = new Date(now);
+                const day = weekStart.getDay();
+                const diff = weekStart.getDate() - day + (day === 0 ? -6 : 1);
+                weekStart.setDate(diff);
+                const weekStartStr = weekStart.toISOString().split('T')[0];
+                
+                // Today's hours
+                const { data: todayData } = await supabase
+                    .from('vhours')
+                    .select('total_minutes')
+                    .eq('agent_email', currentUser.email)
+                    .eq('date', today);
+                
+                const todayMinutes = todayData?.reduce((sum, r) => sum + (r.total_minutes || 0), 0) || 0;
+                const todayHours = Math.floor(todayMinutes / 60);
+                const todayMins = todayMinutes % 60;
+                document.getElementById('statToday').textContent = 
+                    `${todayHours}h${String(todayMins).padStart(2, '0')}`;
+                
+                // Week's hours
+                const { data: weekData } = await supabase
+                    .from('vhours')
+                    .select('total_minutes')
+                    .eq('agent_email', currentUser.email)
+                    .gte('date', weekStartStr)
+                    .lte('date', today);
+                
+                const weekMinutes = weekData?.reduce((sum, r) => sum + (r.total_minutes || 0), 0) || 0;
+                const weekHours = Math.floor(weekMinutes / 60);
+                const weekMins = weekMinutes % 60;
+                
+                document.getElementById('statWeek').textContent = 
+                    `${weekHours}h${String(weekMins).padStart(2, '0')}`;
+                
+                // Calculate remaining and overtime
+                const weekHoursDecimal = weekMinutes / 60;
+                const remaining = Math.max(0, 39 - weekHoursDecimal);
+                const overtime = Math.max(0, weekHoursDecimal - 39);
+                
+                const remainingHours = Math.floor(remaining);
+                const remainingMins = Math.floor((remaining % 1) * 60);
+                document.getElementById('statRemaining').textContent = 
+                    `${remainingHours}h${String(remainingMins).padStart(2, '0')}`;
+                
+                const overtimeHours = Math.floor(overtime);
+                const overtimeMins = Math.floor((overtime % 1) * 60);
+                document.getElementById('statOvertime').textContent = 
+                    `${overtimeHours}h${String(overtimeMins).padStart(2, '0')}`;
+                
+                // Update overtime color
+                const overtimeElem = document.getElementById('statOvertime');
+                overtimeElem.className = 'stat-value';
+                if (overtime > 4) {
+                    overtimeElem.classList.add('stat-danger');
+                } else if (overtime > 0) {
+                    overtimeElem.classList.add('stat-warning');
+                }
+                
+                // Progress bar
+                const progress = Math.min(100, (weekHoursDecimal / 43) * 100);
+                const progressFill = document.getElementById('progressFill');
+                progressFill.style.width = `${progress}%`;
+                document.getElementById('progressText').textContent = `${Math.round(progress)}%`;
+                
+                // Progress color
+                progressFill.className = 'progress-fill';
+                if (weekHoursDecimal > 43) {
+                    progressFill.classList.add('danger');
+                } else if (weekHoursDecimal > 39) {
+                    progressFill.classList.add('warning');
+                }
+                
+            } catch (err) {
+                console.error('Load stats error:', err);
+            }
+        }
+        
+        // ========================================
+        // MANAGER FUNCTIONS
+        // ========================================
+        async function loadManagerDashboard() {
+            await loadSectorStats();
+            await loadManagerStats();
+            await loadAgentsGrid();
+        }
+        
+        async function loadSectorStats() {
+            try {
+                const today = new Date().toISOString().split('T')[0];
+                
+                // Get active sessions by sector
+                const { data: activeSessions } = await supabase
+                    .from('vhours')
+                    .select('agent_email')
+                    .eq('date', today)
+                    .is('clock_out', null);
+                
+                const activeEmails = activeSessions?.map(s => s.agent_email) || [];
+                
+                // Get all users with their sectors
+                const { data: users } = await supabase
+                    .from('users')
+                    .select('email, sector')
+                    .eq('role', 'agent');
+                
+                // Count active by sector
+                const sectorCounts = {
+                    BLC: 0,
+                    DL: 0,
+                    SAV: 0,
+                    MANAGER: 0
+                };
+                
+                users?.forEach(user => {
+                    if (activeEmails.includes(user.email)) {
+                        const sector = user.sector || 'DL';
+                        sectorCounts[sector] = (sectorCounts[sector] || 0) + 1;
+                    }
+                });
+                
+                // Update UI
+                Object.keys(sectorCounts).forEach(sector => {
+                    const elem = document.getElementById(`sectorCount${sector}`);
+                    if (elem) elem.textContent = sectorCounts[sector];
+                });
+                
+            } catch (err) {
+                console.error('Load sector stats error:', err);
+            }
+        }
+        
+        async function loadManagerStats() {
+            try {
+                const dates = getPeriodDates();
+                const sectorFilter = document.getElementById('sectorFilter')?.value;
+                
+                // Active agents now
+                const today = new Date().toISOString().split('T')[0];
+                const { data: activeNow } = await supabase
+                    .from('vhours')
+                    .select('agent_email')
+                    .eq('date', today)
+                    .is('clock_out', null);
+                
+                let activeCount = activeNow?.length || 0;
+                
+                // Filter by sector if needed
+                if (sectorFilter && activeNow) {
+                    const { data: users } = await supabase
+                        .from('users')
+                        .select('email, sector')
+                        .eq('sector', sectorFilter);
+                    
+                    const sectorEmails = users?.map(u => u.email) || [];
+                    activeCount = activeNow.filter(a => sectorEmails.includes(a.agent_email)).length;
+                }
+                
+                document.getElementById('managerStatActive').textContent = activeCount;
+                
+                // Period stats
+                let query = supabase
+                    .from('vhours')
+                    .select('agent_email, total_minutes')
+                    .gte('date', dates.start)
+                    .lte('date', dates.end)
+                    .not('total_minutes', 'is', null);
+                
+                const { data: periodData } = await query;
+                
+                if (!periodData || periodData.length === 0) {
+                    document.getElementById('managerStatAgents').textContent = '0';
+                    document.getElementById('managerStatAvg').textContent = '0h00';
+                    document.getElementById('managerStatOvertime').textContent = '0h00';
+                    return;
+                }
+                
+                // Filter by sector if needed
+                let filteredData = periodData;
+                if (sectorFilter) {
+                    const { data: users } = await supabase
+                        .from('users')
+                        .select('email')
+                        .eq('sector', sectorFilter);
+                    
+                    const sectorEmails = users?.map(u => u.email) || [];
+                    filteredData = periodData.filter(p => sectorEmails.includes(p.agent_email));
+                }
+                
+                // Calculate stats
+                const agentStats = new Map();
+                filteredData.forEach(record => {
+                    const current = agentStats.get(record.agent_email) || 0;
+                    agentStats.set(record.agent_email, current + record.total_minutes);
+                });
+                
+                const totalAgents = agentStats.size;
+                let totalMinutes = 0;
+                let totalOvertime = 0;
+                
+                agentStats.forEach(minutes => {
+                    totalMinutes += minutes;
+                    const hours = minutes / 60;
+                    if (hours > 39) {
+                        totalOvertime += hours - 39;
+                    }
+                });
+                
+                const avgMinutes = totalAgents > 0 ? totalMinutes / totalAgents : 0;
+                const avgHours = Math.floor(avgMinutes / 60);
+                const avgMins = Math.floor(avgMinutes % 60);
+                
+                const overtimeHours = Math.floor(totalOvertime);
+                const overtimeMins = Math.floor((totalOvertime % 1) * 60);
+                
+                document.getElementById('managerStatAgents').textContent = totalAgents;
+                document.getElementById('managerStatAvg').textContent = 
+                    `${avgHours}h${String(avgMins).padStart(2, '0')}`;
+                document.getElementById('managerStatOvertime').textContent = 
+                    `${overtimeHours}h${String(overtimeMins).padStart(2, '0')}`;
+                
+            } catch (err) {
+                console.error('Load manager stats error:', err);
+            }
+        }
+        
+        async function loadAgentsGrid() {
+            try {
+                const dates = getPeriodDates();
+                const sectorFilter = document.getElementById('sectorFilter')?.value;
+                
+                // Get all agents
+                let userQuery = supabase
+                    .from('users')
+                    .select('*')
+                    .eq('role', 'agent')
+                    .order('first_name');
+                
+                if (sectorFilter) {
+                    userQuery = userQuery.eq('sector', sectorFilter);
+                }
+                
+                const { data: users } = await userQuery;
+                
+                if (!users) return;
+                
+                // Get hours for period
+                const { data: hoursData } = await supabase
+                    .from('vhours')
+                    .select('*')
+                    .gte('date', dates.start)
+                    .lte('date', dates.end);
+                
+                // Get active sessions
+                const today = new Date().toISOString().split('T')[0];
+                const { data: activeSessions } = await supabase
+                    .from('vhours')
+                    .select('agent_email')
+                    .eq('date', today)
+                    .is('clock_out', null);
+                
+                const activeEmails = activeSessions?.map(s => s.agent_email) || [];
+                
+                // Build grid HTML
+                let html = '';
+                
+                for (const user of users) {
+                    const userHours = hoursData?.filter(h => h.agent_email === user.email) || [];
+                    const totalMinutes = userHours.reduce((sum, h) => sum + (h.total_minutes || 0), 0);
+                    const hours = Math.floor(totalMinutes / 60);
+                    const mins = totalMinutes % 60;
+                    const overtime = Math.max(0, (totalMinutes / 60) - 39);
+                    const isActive = activeEmails.includes(user.email);
+                    
+                    const progress = Math.min(100, (totalMinutes / 60 / 43) * 100);
+                    let progressClass = '';
+                    if (totalMinutes / 60 > 43) progressClass = 'danger';
+                    else if (totalMinutes / 60 > 39) progressClass = 'warning';
+                    
+                    html += `
+                        <div class="agent-card">
+                            <div class="agent-header">
+                                <div onclick="showAgentDetails('${user.email}', '${user.first_name}')" style="cursor: pointer; flex: 1;">
+                                    <div class="agent-name">
+                                        ${user.first_name} ${user.last_name || ''}
+                                    </div>
+                                    <div class="agent-info">
+                                        ${user.email}
+                                    </div>
+                                </div>
+                                <div style="text-align: right; display: flex; align-items: center; gap: 10px;">
+                                    <button class="btn btn-outline" style="padding: 6px 12px; font-size: 0.85rem;" onclick="event.stopPropagation(); showEditAgentModal('${user.id}')">
+                                        ✏️ Éditer
+                                    </button>
+                                    <div>
+                                        <span class="sector-badge ${user.sector || 'DL'}">${user.sector || 'DL'}</span>
+                                        <div class="agent-badge ${isActive ? 'badge-active' : 'badge-inactive'}" style="margin-top: 5px;">
+                                            ${isActive ? '🟢 Actif' : '⚪ Inactif'}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="margin: 15px 0;" onclick="showAgentDetails('${user.email}', '${user.first_name}')" style="cursor: pointer;">
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                    <span>Heures:</span>
+                                    <strong>${hours}h${String(mins).padStart(2, '0')}</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                                    <span>Heures sup:</span>
+                                    <strong style="color: ${overtime > 0 ? 'var(--warning)' : 'inherit'}">
+                                        ${Math.floor(overtime)}h${String(Math.floor((overtime % 1) * 60)).padStart(2, '0')}
+                                    </strong>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill ${progressClass}" 
+                                         style="width: ${progress}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                document.getElementById('agentsGrid').innerHTML = html || 
+                    '<p style="text-align: center; color: #6c757d;">Aucun agent trouvé</p>';
+                
+            } catch (err) {
+                console.error('Load agents grid error:', err);
+            }
+        }
+        
+        async function showAgentDetails(email, name) {
+            try {
+                const dates = getPeriodDates();
+                
+                // Get detailed history
+                const { data, error } = await supabase
+                    .from('vhours')
+                    .select('*')
+                    .eq('agent_email', email)
+                    .gte('date', dates.start)
+                    .lte('date', dates.end)
+                    .order('date', { ascending: false })
+                    .order('clock_in', { ascending: true });
+                
+                if (error) {
+                    showToast('error', 'Erreur chargement détails');
+                    return;
+                }
+                
+                // Group by date
+                const dayGroups = {};
+                data.forEach(record => {
+                    if (!dayGroups[record.date]) {
+                        dayGroups[record.date] = [];
+                    }
+                    dayGroups[record.date].push(record);
+                });
+                
+                // Calculate stats
+                const totalMinutes = data.reduce((sum, r) => sum + (r.total_minutes || 0), 0);
+                const totalHours = Math.floor(totalMinutes / 60);
+                const totalMins = totalMinutes % 60;
+                const daysWorked = Object.keys(dayGroups).length;
+                const avgMinutes = daysWorked > 0 ? totalMinutes / daysWorked : 0;
+                const avgHours = Math.floor(avgMinutes / 60);
+                const avgMins = Math.floor(avgMinutes % 60);
+                
+                // Build modal content
+                let html = `
+                    <div class="stats-grid" style="margin-bottom: 30px;">
+                        <div class="stat-card">
+                            <div class="stat-value">${totalHours}h${String(totalMins).padStart(2, '0')}</div>
+                            <div class="stat-label">Total période</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">${daysWorked}</div>
+                            <div class="stat-label">Jours travaillés</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">${avgHours}h${String(avgMins).padStart(2, '0')}</div>
+                            <div class="stat-label">Moyenne/jour</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">${Math.floor(DAILY_HOURS)}h50</div>
+                            <div class="stat-label">Objectif/jour</div>
+                        </div>
+                    </div>
+                    
+                    <h4 style="margin-bottom: 15px;">Historique détaillé</h4>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Session</th>
+                                <th>Entrée</th>
+                                <th>Sortie</th>
+                                <th>Durée</th>
+                                <th>Total Jour</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+                
+                const dayNames = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+                
+                Object.keys(dayGroups).sort().reverse().forEach(dateKey => {
+                    const sessions = dayGroups[dateKey];
+                    const date = new Date(dateKey);
+                    const dateStr = date.toLocaleDateString('fr-FR');
+                    const dayName = dayNames[date.getDay()];
+                    
+                    const dayTotal = sessions.reduce((sum, s) => sum + (s.total_minutes || 0), 0);
+                    const dayHours = Math.floor(dayTotal / 60);
+                    const dayMins = dayTotal % 60;
+                    
+                    sessions.forEach((session, index) => {
+                        const sessionType = session.notes || (index === 0 ? 'Matin' : 'Après-midi');
+                        const clockIn = session.clock_in ? 
+                            new Date(session.clock_in).toLocaleTimeString('fr-FR', 
+                                {hour: '2-digit', minute: '2-digit'}) : '-';
+                        const clockOut = session.clock_out ? 
+                            new Date(session.clock_out).toLocaleTimeString('fr-FR', 
+                                {hour: '2-digit', minute: '2-digit'}) : 
+                            '<span style="color: var(--success)">En cours</span>';
+                        const sessionMinutes = session.total_minutes || 0;
+                        const sessionHours = Math.floor(sessionMinutes / 60);
+                        const sessionMins = sessionMinutes % 60;
+                        
+                        html += `
+                            <tr class="${index === 0 ? 'session-row' : ''}">
+                                <td>${index === 0 ? `${dateStr} (${dayName})` : ''}</td>
+                                <td>
+                                    <span class="session-type ${sessionType === 'Matin' ? 'session-morning' : 'session-afternoon'}">
+                                        ${sessionType}
+                                    </span>
+                                </td>
+                                <td>${clockIn}</td>
+                                <td>${clockOut}</td>
+                                <td>${sessionHours}h${String(sessionMins).padStart(2, '0')}</td>
+                                <td>${index === 0 ? `<strong>${dayHours}h${String(dayMins).padStart(2, '0')}</strong>` : ''}</td>
+                            </tr>
+                        `;
+                    });
+                });
+                
+                html += '</tbody></table>';
+                
+                document.getElementById('modalAgentName').textContent = `Détails - ${name}`;
+                document.getElementById('modalBody').innerHTML = html;
+                document.getElementById('agentModal').classList.add('active');
+                
+            } catch (err) {
+                console.error('Show agent details error:', err);
+                showToast('error', 'Erreur affichage détails');
+            }
+        }
+        
+        // ========================================
+        // CREATE AGENT (Manager only)
+        // ========================================
+        function showCreateAgentModal() {
+            if (currentUser.role !== 'manager') return;
+            
+            // Reset form
+            document.getElementById('newAgentFirstName').value = '';
+            document.getElementById('newAgentLastName').value = '';
+            document.getElementById('newAgentEmail').value = '';
+            document.getElementById('newAgentSector').value = 'DL';
+            
+            document.getElementById('createAgentModal').classList.add('active');
+        }
+        
+        function closeCreateAgentModal() {
+            document.getElementById('createAgentModal').classList.remove('active');
+        }
+        
+        async function createAgent() {
+            const firstName = document.getElementById('newAgentFirstName').value.trim();
+            const lastName = document.getElementById('newAgentLastName').value.trim();
+            const email = document.getElementById('newAgentEmail').value.trim();
+            const sector = document.getElementById('newAgentSector').value;
+            
+            if (!firstName || !email) {
+                showToast('error', 'Prénom et email sont obligatoires');
+                return;
+            }
+            
+            if (!email.endsWith('@voyey.com')) {
+                showToast('error', 'L\'email doit se terminer par @voyey.com');
+                return;
+            }
+            
+            try {
+                // Create user with all required fields
+                const userData = {
+                    first_name: firstName,
+                    email: email,
+                    role: 'agent'
+                };
+                
+                // Add optional fields only if they have values
+                if (lastName) userData.last_name = lastName;
+                if (sector) userData.sector = sector;
+                
+                const { data, error } = await supabase
+                    .from('users')
+                    .insert([userData])
+                    .select()
+                    .single();
+                
+                if (error) {
+                    console.error('Create agent error details:', error);
+                    if (error.code === '23505') { // Duplicate
+                        showToast('error', 'Cet email existe déjà');
+                    } else if (error.message?.includes('sector')) {
+                        showToast('error', 'Erreur: colonne sector manquante. Exécutez le script SQL de mise à jour.');
+                    } else {
+                        showToast('error', `Erreur: ${error.message}`);
+                    }
+                    return;
+                }
+                
+                showToast('success', `✅ Agent ${firstName} créé avec succès`);
+                closeCreateAgentModal();
+                loadAgentsGrid();
+                
+            } catch (err) {
+                console.error('Create agent error:', err);
+                showToast('error', 'Erreur création agent');
+            }
+        }
+        
+        // Edit Agent Functions
+        async function showEditAgentModal(userId) {
+            try {
+                // Load user data
+                const { data: user, error } = await supabase
+                    .from('users')
+                    .select('*')
+                    .eq('id', userId)
+                    .single();
+                
+                if (error || !user) {
+                    showToast('error', 'Erreur chargement agent');
+                    return;
+                }
+                
+                // Fill form
+                document.getElementById('editAgentId').value = user.id;
+                document.getElementById('editAgentFirstName').value = user.first_name || '';
+                document.getElementById('editAgentLastName').value = user.last_name || '';
+                document.getElementById('editAgentEmail').value = user.email || '';
+                document.getElementById('editAgentSector').value = user.sector || 'DL';
+                document.getElementById('editAgentActive').value = user.is_active !== false ? 'true' : 'false';
+                
+                document.getElementById('editAgentModal').classList.add('active');
+                
+            } catch (err) {
+                console.error('Show edit modal error:', err);
+                showToast('error', 'Erreur ouverture édition');
+            }
+        }
+        
+        function closeEditAgentModal() {
+            document.getElementById('editAgentModal').classList.remove('active');
+        }
+        
+        async function updateAgent() {
+            const userId = document.getElementById('editAgentId').value;
+            const firstName = document.getElementById('editAgentFirstName').value.trim();
+            const lastName = document.getElementById('editAgentLastName').value.trim();
+            const email = document.getElementById('editAgentEmail').value.trim();
+            const sector = document.getElementById('editAgentSector').value;
+            const isActive = document.getElementById('editAgentActive').value === 'true';
+            
+            if (!firstName || !email) {
+                showToast('error', 'Prénom et email sont obligatoires');
+                return;
+            }
+            
+            try {
+                const updateData = {
+                    first_name: firstName,
+                    email: email,
+                    is_active: isActive
+                };
+                
+                if (lastName) updateData.last_name = lastName;
+                if (sector) updateData.sector = sector;
+                
+                const { data, error } = await supabase
+                    .from('users')
+                    .update(updateData)
+                    .eq('id', userId)
+                    .select()
+                    .single();
+                
+                if (error) {
+                    console.error('Update error:', error);
+                    showToast('error', `Erreur mise à jour: ${error.message}`);
+                    return;
+                }
+                
+                showToast('success', '✅ Agent modifié avec succès');
+                closeEditAgentModal();
+                loadAgentsGrid();
+                
+            } catch (err) {
+                console.error('Update agent error:', err);
+                showToast('error', 'Erreur modification agent');
+            }
+        }
+        
+        async function deleteAgent() {
+            const userId = document.getElementById('editAgentId').value;
+            const firstName = document.getElementById('editAgentFirstName').value;
+            
+            if (!confirm(`Êtes-vous sûr de vouloir supprimer ${firstName} ?`)) {
+                return;
+            }
+            
+            try {
+                // First delete all vhours records for this user
+                const email = document.getElementById('editAgentEmail').value;
+                await supabase
+                    .from('vhours')
+                    .delete()
+                    .eq('agent_email', email);
+                
+                // Then delete the user
+                const { error } = await supabase
+                    .from('users')
+                    .delete()
+                    .eq('id', userId);
+                
+                if (error) {
+                    console.error('Delete error:', error);
+                    showToast('error', 'Erreur suppression');
+                    return;
+                }
+                
+                showToast('success', '✅ Agent supprimé');
+                closeEditAgentModal();
+                loadAgentsGrid();
+                
+            } catch (err) {
+                console.error('Delete agent error:', err);
+                showToast('error', 'Erreur suppression');
+            }
+        }
+        
+        function closeModal() {
+            document.getElementById('agentModal').classList.remove('active');
+        }
+        
+        // ========================================
+        // UTILITIES
+        // ========================================
+        function handlePeriodChange() {
+            const period = document.getElementById('periodSelect').value;
+            const dateRangeContainer = document.getElementById('dateRangeContainer');
+            
+            if (period === 'custom') {
+                dateRangeContainer.classList.remove('hidden');
+            } else {
+                dateRangeContainer.classList.add('hidden');
+                refreshManagerData();
+            }
+        }
+        
+        function getPeriodDates() {
+            const period = document.getElementById('periodSelect')?.value || 'week';
+            const now = new Date();
+            let start, end;
+            
+            switch(period) {
+                case 'today':
+                    start = end = now.toISOString().split('T')[0];
+                    break;
+                    
+                case 'week':
+                    const weekStart = new Date(now);
+                    const day = weekStart.getDay();
+                    const diff = weekStart.getDate() - day + (day === 0 ? -6 : 1);
+                    weekStart.setDate(diff);
+                    start = weekStart.toISOString().split('T')[0];
+                    end = now.toISOString().split('T')[0];
+                    break;
+                    
+                case 'lastweek':
+                    const lastWeekEnd = new Date(now);
+                    const lastDay = lastWeekEnd.getDay();
+                    lastWeekEnd.setDate(lastWeekEnd.getDate() - lastDay);
+                    const lastWeekStart = new Date(lastWeekEnd);
+                    lastWeekStart.setDate(lastWeekEnd.getDate() - 6);
+                    start = lastWeekStart.toISOString().split('T')[0];
+                    end = lastWeekEnd.toISOString().split('T')[0];
+                    break;
+                    
+                case 'month':
+                    start = new Date(now.getFullYear(), now.getMonth(), 1)
+                        .toISOString().split('T')[0];
+                    end = now.toISOString().split('T')[0];
+                    break;
+                    
+                case 'custom':
+                    const dates = dateRangePicker?.selectedDates || [];
+                    if (dates.length === 2) {
+                        start = dates[0].toISOString().split('T')[0];
+                        end = dates[1].toISOString().split('T')[0];
+                    } else {
+                        start = end = now.toISOString().split('T')[0];
+                    }
+                    break;
+                    
+                default:
+                    start = end = now.toISOString().split('T')[0];
+            }
+            
+            return { start, end };
+        }
+        
+        async function refreshManagerData() {
+            showToast('success', '🔄 Actualisation...');
+            await loadSectorStats();
+            await loadManagerStats();
+            await loadAgentsGrid();
+        }
+        
+        async function exportCSV() {
+            try {
+                const dates = getPeriodDates();
+                const isManager = currentUser.role === 'manager';
+                const sectorFilter = document.getElementById('sectorFilter')?.value;
+                
+                let query = supabase
+                    .from('vhours')
+                    .select('*')
+                    .gte('date', dates.start)
+                    .lte('date', dates.end)
+                    .order('date', { ascending: false })
+                    .order('clock_in', { ascending: true });
+                
+                if (!isManager) {
+                    query = query.eq('agent_email', currentUser.email);
+                }
+                
+                const { data, error } = await query;
+                
+                if (error || !data || data.length === 0) {
+                    showToast('error', 'Aucune donnée à exporter');
+                    return;
+                }
+                
+                // Filter by sector if needed
+                let exportData = data;
+                if (isManager && sectorFilter) {
+                    const { data: users } = await supabase
+                        .from('users')
+                        .select('email')
+                        .eq('sector', sectorFilter);
+                    
+                    const sectorEmails = users?.map(u => u.email) || [];
+                    exportData = data.filter(d => sectorEmails.includes(d.agent_email));
+                }
+                
+                // Create CSV
+                let csv = 'Date,Jour,Agent,Email,Session,Entrée,Sortie,Minutes,Heures\n';
+                const dayNames = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+                
+                exportData.forEach(record => {
+                    const date = new Date(record.date);
+                    const dateStr = date.toLocaleDateString('fr-FR');
+                    const dayName = dayNames[date.getDay()];
+                    const sessionType = record.notes || 'Journée';
+                    const clockIn = record.clock_in ? 
+                        new Date(record.clock_in).toLocaleTimeString('fr-FR') : '';
+                    const clockOut = record.clock_out ? 
+                        new Date(record.clock_out).toLocaleTimeString('fr-FR') : '';
+                    const minutes = record.total_minutes || 0;
+                    const hours = Math.floor(minutes / 60);
+                    const mins = minutes % 60;
+                    
+                    csv += `${dateStr},${dayName},${record.agent_name},${record.agent_email},`;
+                    csv += `${sessionType},${clockIn},${clockOut},${minutes},${hours}h${String(mins).padStart(2, '0')}\n`;
+                });
+                
+                // Download
+                const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = `VTT-export-${dates.start}-${dates.end}.csv`;
+                link.click();
+                
+                showToast('success', '✅ Export réussi');
+                
+            } catch (err) {
+                console.error('Export error:', err);
+                showToast('error', 'Erreur export');
+            }
+        }
+        
+        function showToast(type, message) {
+            const toast = document.getElementById('toast');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Close modals on outside click
+        window.onclick = function(event) {
+            const agentModal = document.getElementById('agentModal');
+            const createModal = document.getElementById('createAgentModal');
+            const editModal = document.getElementById('editAgentModal');
+            
+            if (event.target === agentModal) {
+                closeModal();
+            }
+            if (event.target === createModal) {
+                closeCreateAgentModal();
+            }
+            if (event.target === editModal) {
+                closeEditAgentModal();
+            }
+        }
+    </script>
+
+<!-- 🔐 SYSTÈME DE SÉCURITÉ NFC -->
+<script src="vtt-secure.js"></script>
+<script>
+    // Initialiser le gestionnaire de sécurité
+    const securityManager = new VTTSecurityManager(supabase);
+    
+    // Intercepter le chargement de la page
+    (async function initSecurity() {
+        // Vérifier s'il y a une session valide
+        const hasSession = securityManager.checkExistingSession();
+        
+        if (!hasSession) {
+            // Pas de session valide, vérifier le token dans l'URL
+            const accessResult = await securityManager.checkAccess();
+            
+            if (!accessResult.authorized) {
+                // Accès refusé - la page sera remplacée par l'écran d'erreur
+                return;
+            }
+        }
+        
+        // ✅ Accès autorisé - continuer le chargement normal
+        console.log('✅ Accès NFC autorisé');
+    })();
+</script>
+
+
+</body>
+</html>

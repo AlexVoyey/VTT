@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>VTT - Test Rapide</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #764ba2;
+            margin-bottom: 30px;
+        }
+        .test-item {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .test-item.success {
+            background: #d4f4dd;
+            border-color: #28a745;
+        }
+        .test-item.error {
+            background: #f8d7da;
+            border-color: #dc3545;
+        }
+        .test-item.pending {
+            background: #fff3cd;
+            border-color: #ffc107;
+        }
+        button {
+            background: #764ba2;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+        }
+        button:hover {
+            background: #5a3780;
+        }
+        .status-icon {
+            font-size: 20px;
+        }
+        .config-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-card">
+        <h1>🧪 VTT - Test Rapide</h1>
+        
+        <div class="config-info">
+            <strong>Configuration actuelle:</strong><br>
+            URL: <span id="configUrl">Non configuré</span><br>
+            KEY: <span id="configKey">Non configuré</span>
+        </div>
+
+        <div id="tests">
+            <div class="test-item pending" id="test1">
+                <span>1. Connexion Supabase</span>
+                <span class="status-icon">⏳</span>
+            </div>
+            <div class="test-item pending" id="test2">
+                <span>2. Table 'users'</span>
+                <span class="status-icon">⏳</span>
+            </div>
+            <div class="test-item pending" id="test3">
+                <span>3. Table 'vhours'</span>
+                <span class="status-icon">⏳</span>
+            </div>
+            <div class="test-item pending" id="test4">
+                <span>4. Créer utilisateur test</span>
+                <span class="status-icon">⏳</span>
+            </div>
+            <div class="test-item pending" id="test5">
+                <span>5. Simuler pointage entrée</span>
+                <span class="status-icon">⏳</span>
+            </div>
+            <div class="test-item pending" id="test6">
+                <span>6. Simuler pointage sortie</span>
+                <span class="status-icon">⏳</span>
+            </div>
+        </div>
+
+        <button onclick="runTests()">🚀 Lancer les tests</button>
+        
+        <div id="result" style="margin-top: 20px; padding: 15px; border-radius: 8px; display: none;">
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // CONFIGURATION - À REMPLACER
+ const SUPABASE_URL = 'https://qkxggtrmpgqjbwlaoztn.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFreGdndHJtcGdxamJ3bGFvenRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIyMTk0MTMsImV4cCI6MjA1Nzc5NTQxM30.15FcEwSRAjCjKKKtilh4jbJ4I7NGC3WXogOHgu_i4bw';
+        
+        
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        
+        // Afficher config
+        document.getElementById('configUrl').textContent = 
+            SUPABASE_URL === 'YOUR_SUPABASE_URL' ? '❌ Non configuré' : 
+            '✅ ' + SUPABASE_URL.substring(0, 30) + '...';
+        document.getElementById('configKey').textContent = 
+            SUPABASE_KEY === 'YOUR_ANON_KEY' ? '❌ Non configuré' : 
+            '✅ ' + SUPABASE_KEY.substring(0, 20) + '...';
+        
+        let testUserId = null;
+        let testSessionId = null;
+        
+        async function runTests() {
+            if (SUPABASE_URL === 'YOUR_SUPABASE_URL') {
+                alert('⚠️ Configurez d\'abord les clés Supabase dans ce fichier !');
+                return;
+            }
+            
+            // Reset UI
+            for (let i = 1; i <= 6; i++) {
+                updateTest(i, 'pending', '⏳');
+            }
+            
+            let allPassed = true;
+            
+            // Test 1: Connexion
+            try {
+                const { error } = await supabase.from('users').select('count').limit(1);
+                if (error) throw error;
+                updateTest(1, 'success', '✅');
+            } catch (err) {
+                updateTest(1, 'error', '❌');
+                allPassed = false;
+                showResult(false, `Erreur connexion: ${err.message}`);
+                return;
+            }
+            
+            // Test 2: Table users
+            try {
+                const { data, error } = await supabase.from('users').select('*').limit(1);
+                if (error) throw error;
+                updateTest(2, 'success', '✅');
+            } catch (err) {
+                updateTest(2, 'error', '❌');
+                allPassed = false;
+            }
+            
+            // Test 3: Table vhours
+            try {
+                const { data, error } = await supabase.from('vhours').select('*').limit(1);
+                if (error) throw error;
+                updateTest(3, 'success', '✅');
+            } catch (err) {
+                updateTest(3, 'error', '❌');
+                allPassed = false;
+            }
+            
+            // Test 4: Créer user test
+            try {
+                const testEmail = `vtt_test_${Date.now()}@voyey.com`;
+                
+                const { data, error } = await supabase
+                    .from('users')
+                    .insert([{
+                        email: testEmail,
+                        first_name: 'VTT_Test',
+                        role: 'agent'
+                    }])
+                    .select()
+                    .single();
+                
+                if (error) throw error;
+                testUserId = data.id;
+                updateTest(4, 'success', '✅');
+            } catch (err) {
+                updateTest(4, 'error', '❌');
+                allPassed = false;
+            }
+            
+            // Test 5: Clock In
+            if (testUserId) {
+                try {
+                    const { data, error } = await supabase
+                        .from('vhours')
+                        .insert([{
+                            user_id: testUserId,
+                            agent_email: `vtt_test_${Date.now()}@voyey.com`,
+                            agent_name: 'VTT_Test',
+                            clock_in: new Date().toISOString(),
+                            date: new Date().toISOString().split('T')[0]
+                        }])
+                        .select()
+                        .single();
+                    
+                    if (error) throw error;
+                    testSessionId = data.id;
+                    updateTest(5, 'success', '✅');
+                } catch (err) {
+                    updateTest(5, 'error', '❌');
+                    allPassed = false;
+                }
+            }
+            
+            // Test 6: Clock Out
+            if (testSessionId) {
+                try {
+                    await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1 sec
+                    
+                    const { data, error } = await supabase
+                        .from('vhours')
+                        .update({
+                            clock_out: new Date().toISOString(),
+                            total_minutes: 60
+                        })
+                        .eq('id', testSessionId)
+                        .select()
+                        .single();
+                    
+                    if (error) throw error;
+                    updateTest(6, 'success', '✅');
+                    
+                    // Clean up
+                    await supabase.from('vhours').delete().eq('id', testSessionId);
+                    if (testUserId) {
+                        await supabase.from('users').delete().eq('id', testUserId);
+                    }
+                    
+                } catch (err) {
+                    updateTest(6, 'error', '❌');
+                    allPassed = false;
+                }
+            }
+            
+            // Show final result
+            if (allPassed) {
+                showResult(true, '🎉 Tous les tests sont passés ! VTT est prêt à être utilisé.');
+            } else {
+                showResult(false, '⚠️ Certains tests ont échoué. Vérifiez votre configuration.');
+            }
+        }
+        
+        function updateTest(num, status, icon) {
+            const elem = document.getElementById(`test${num}`);
+            elem.className = `test-item ${status}`;
+            elem.querySelector('.status-icon').textContent = icon;
+        }
+        
+        function showResult(success, message) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            resultDiv.style.background = success ? '#d4f4dd' : '#f8d7da';
+            resultDiv.style.color = success ? '#155724' : '#721c24';
+            resultDiv.style.border = `1px solid ${success ? '#c3e6cb' : '#f5c6cb'}`;
+            resultDiv.innerHTML = message;
+        }
+    </script>
+</body>
+</html>

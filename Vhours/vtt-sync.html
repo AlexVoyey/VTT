@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VTT Sync - Synchronisation Planning/Pointage</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        :root {
+            --primary: #6366F1;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --info: #3B82F6;
+            --light: #F3F4F6;
+            --dark: #1F2937;
+            --gray: #6B7280;
+            --border: #E5E7EB;
+            
+            /* Status colors */
+            --on-time: #10B981;
+            --early: #3B82F6;
+            --late: #EF4444;
+            --absent: #DC2626;
+            --off: #9CA3AF;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(180deg, #F9FAFB 0%, #F3F4F6 100%);
+            min-height: 100vh;
+            color: var(--dark);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            border-radius: 16px;
+            padding: 24px 32px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.875rem;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: var(--gray);
+            font-size: 14px;
+        }
+
+        /* Agent View Card */
+        .agent-view {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        .shift-status {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            padding: 20px;
+            background: var(--light);
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .status-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+        }
+
+        .status-icon.on-time {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--on-time);
+        }
+
+        .status-icon.early {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--early);
+        }
+
+        .status-icon.late {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--late);
+        }
+
+        .status-info {
+            flex: 1;
+        }
+
+        .status-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 4px;
+        }
+
+        .status-details {
+            color: var(--gray);
+            font-size: 14px;
+        }
+
+        .time-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .time-card {
+            padding: 16px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .time-card.planned {
+            border-color: rgba(99, 102, 241, 0.3);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .time-card.actual {
+            border-color: rgba(16, 185, 129, 0.3);
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        .time-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--gray);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .time-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--dark);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .time-diff {
+            font-size: 14px;
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        .time-diff.positive {
+            color: var(--danger);
+        }
+
+        .time-diff.negative {
+            color: var(--success);
+        }
+
+        /* Manager Dashboard */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .metric-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        .metric-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .metric-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray);
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--dark);
+            line-height: 1;
+        }
+
+        .metric-change {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+
+        .metric-change.up {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .metric-change.down {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+
+        /* Live Status Table */
+        .live-table {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        .table-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .table-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: rgba(239, 68, 68, 0.1);
+            border-radius: 20px;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--danger);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .live-text {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--danger);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+        }
+
+        thead tr {
+            background: var(--light);
+        }
+
+        th {
+            padding: 12px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--gray);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border: none;
+        }
+
+        th:first-child {
+            border-radius: 8px 0 0 8px;
+        }
+
+        th:last-child {
+            border-radius: 0 8px 8px 0;
+        }
+
+        tbody tr {
+            background: white;
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+
+        tbody tr:hover {
+            transform: translateX(4px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        td {
+            padding: 16px 12px;
+            border: none;
+            font-size: 14px;
+        }
+
+        td:first-child {
+            border-radius: 8px 0 0 8px;
+        }
+
+        td:last-child {
+            border-radius: 0 8px 8px 0;
+        }
+
+        .agent-cell {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .agent-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        .agent-details {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .agent-name {
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .agent-sector {
+            font-size: 12px;
+            color: var(--gray);
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .status-badge.on-time {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--on-time);
+        }
+
+        .status-badge.early {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--early);
+        }
+
+        .status-badge.late {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--late);
+        }
+
+        .status-badge.absent {
+            background: rgba(220, 38, 38, 0.1);
+            color: var(--absent);
+        }
+
+        .status-badge.off {
+            background: rgba(156, 163, 175, 0.1);
+            color: var(--off);
+        }
+
+        .time-display {
+            font-variant-numeric: tabular-nums;
+            font-weight: 500;
+        }
+
+        .diff-badge {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .diff-badge.positive {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .diff-badge.negative {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+
+        .diff-badge.neutral {
+            background: rgba(156, 163, 175, 0.1);
+            color: var(--gray);
+        }
+
+        /* Alerts */
+        .alert {
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .alert-warning {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            color: var(--warning);
+        }
+
+        .alert-danger {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: var(--danger);
+        }
+
+        .alert-icon {
+            font-size: 20px;
+        }
+
+        .alert-content {
+            flex: 1;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* Button */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5558E3;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .time-comparison {
+                grid-template-columns: 1fr;
+            }
+            
+            .shift-status {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .table-wrapper {
+                overflow-x: auto;
+            }
+            
+            table {
+                min-width: 600px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🔄 VTT Sync - Synchronisation Planning/Pointage</h1>
+            <p>Suivi en temps réel de la ponctualité et du respect des shifts</p>
+        </div>
+
+        <!-- Agent View -->
+        <div class="agent-view" id="agentView" style="display: none;">
+            <h2 style="margin-bottom: 20px;">Mon shift aujourd'hui</h2>
+            
+            <div class="shift-status" id="shiftStatus">
+                <div class="status-icon on-time">✅</div>
+                <div class="status-info">
+                    <div class="status-title">Vous êtes à l'heure !</div>
+                    <div class="status-details">Arrivé à 6h02 - Shift prévu à 6h00</div>
+                </div>
+            </div>
+
+            <div class="time-comparison">
+                <div class="time-card planned">
+                    <div class="time-label">📅 Shift planifié</div>
+                    <div class="time-value" id="plannedTime">06:00 - 14:00</div>
+                    <div class="time-diff">Durée : 8h00</div>
+                </div>
+                <div class="time-card actual">
+                    <div class="time-label">⏰ Pointage réel</div>
+                    <div class="time-value" id="actualTime">06:02 - --:--</div>
+                    <div class="time-diff positive" id="timeDiff">+2 minutes</div>
+                </div>
+            </div>
+
+            <div class="alert alert-warning" id="shiftAlert" style="margin-top: 20px;">
+                <span class="alert-icon">⚠️</span>
+                <div class="alert-content">
+                    N'oubliez pas de pointer votre fin de matinée avant 14h00
+                </div>
+            </div>
+        </div>
+
+        <!-- Manager Dashboard -->
+        <div id="managerView">
+            <!-- Metrics -->
+            <div class="dashboard-grid">
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">PONCTUALITÉ AUJOURD'HUI</span>
+                        <span class="metric-change down">↑ 5%</span>
+                    </div>
+                    <div class="metric-value">87%</div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">AGENTS PRÉSENTS</span>
+                    </div>
+                    <div class="metric-value">8/9</div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">RETARD MOYEN</span>
+                        <span class="metric-change up">↑ 2min</span>
+                    </div>
+                    <div class="metric-value">5 min</div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">SHIFTS RESPECTÉS</span>
+                    </div>
+                    <div class="metric-value">92%</div>
+                </div>
+            </div>
+
+            <!-- Live Status Table -->
+            <div class="live-table">
+                <div class="table-header">
+                    <h3 class="table-title">Statut en temps réel</h3>
+                    <div class="live-indicator">
+                        <span class="live-dot"></span>
+                        <span class="live-text">LIVE</span>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Agent</th>
+                                <th>Shift prévu</th>
+                                <th>Pointage réel</th>
+                                <th>Statut</th>
+                                <th>Différence</th>
+                            </tr>
+                        </thead>
+                        <tbody id="liveTableBody">
+                            <!-- Dynamic content -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // Supabase config
+        const SUPABASE_URL = 'https://qkxggtrmpgqjbwlaoztn.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFreGdndHJtcGdxamJ3bGFvenRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIyMTk0MTMsImV4cCI6MjA1Nzc5NTQxM30.15FcEwSRAjCjKKKtilh4jbJ4I7NGC3WXogOHgu_i4bw';
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let currentUser = null;
+        let agents = [];
+        let shiftsToday = {};
+        let pointageToday = {};
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+            loadData();
+            // Refresh every 30 seconds
+            setInterval(loadData, 30000);
+        });
+
+        function checkAuth() {
+            const saved = localStorage.getItem('vttUser');
+            if (!saved) {
+                window.location.href = 'vtt-v2-complete.html';
+                return;
+            }
+            
+            currentUser = JSON.parse(saved);
+            
+            // Show appropriate view
+            if (currentUser.role === 'manager') {
+                document.getElementById('managerView').style.display = 'block';
+                document.getElementById('agentView').style.display = 'none';
+            } else {
+                document.getElementById('agentView').style.display = 'block';
+                document.getElementById('managerView').style.display = 'none';
+            }
+        }
+
+        async function loadData() {
+            await loadAgents();
+            await loadTodayShifts();
+            await loadTodayPointage();
+            
+            if (currentUser.role === 'manager') {
+                updateManagerDashboard();
+            } else {
+                updateAgentView();
+            }
+        }
+
+        async function loadAgents() {
+            try {
+                const { data, error } = await supabase
+                    .from('users')
+                    .select('*')
+                    .eq('role', 'agent')
+                    .order('first_name');
+                
+                if (!error && data) {
+                    agents = data;
+                }
+            } catch (err) {
+                console.error('Error loading agents:', err);
+            }
+        }
+
+        async function loadTodayShifts() {
+            try {
+                const today = new Date().toISOString().split('T')[0];
+                
+                const { data, error } = await supabase
+                    .from('shifts')
+                    .select('*')
+                    .eq('date', today);
+                
+                if (!error && data) {
+                    shiftsToday = {};
+                    data.forEach(shift => {
+                        shiftsToday[shift.agent_id] = shift;
+                    });
+                }
+            } catch (err) {
+                console.error('Error loading shifts:', err);
+            }
+        }
+
+        async function loadTodayPointage() {
+            try {
+                const today = new Date().toISOString().split('T')[0];
+                
+                const { data, error } = await supabase
+                    .from('vhours')
+                    .select('*')
+                    .eq('date', today)
+                    .order('clock_in');
+                
+                if (!error && data) {
+                    pointageToday = {};
+                    data.forEach(record => {
+                        const agent = agents.find(a => a.email === record.agent_email);
+                        if (agent) {
+                            if (!pointageToday[agent.id]) {
+                                pointageToday[agent.id] = [];
+                            }
+                            pointageToday[agent.id].push(record);
+                        }
+                    });
+                }
+            } catch (err) {
+                console.error('Error loading pointage:', err);
+            }
+        }
+
+        function updateAgentView() {
+            if (!currentUser) return;
+            
+            const myShift = shiftsToday[currentUser.id];
+            const myPointage = pointageToday[currentUser.id];
+            
+            if (!myShift) {
+                document.getElementById('shiftStatus').innerHTML = `
+                    <div class="status-icon off" style="background: rgba(156, 163, 175, 0.1);">📅</div>
+                    <div class="status-info">
+                        <div class="status-title">Pas de shift aujourd'hui</div>
+                        <div class="status-details">Vous n'avez pas de shift planifié pour aujourd'hui</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Update planned time
+            document.getElementById('plannedTime').textContent = 
+                `${myShift.start_time?.substring(0, 5) || '06:00'} - ${myShift.end_time?.substring(0, 5) || '14:00'}`;
+            
+            if (myPointage && myPointage.length > 0) {
+                const firstPointage = myPointage[0];
+                const clockIn = new Date(firstPointage.clock_in);
+                const plannedStart = new Date(`${new Date().toDateString()} ${myShift.start_time || '06:00'}`);
+                
+                const diffMinutes = Math.round((clockIn - plannedStart) / 60000);
+                
+                let statusHTML = '';
+                if (diffMinutes <= -5) {
+                    statusHTML = `
+                        <div class="status-icon early">⚡</div>
+                        <div class="status-info">
+                            <div class="status-title">En avance !</div>
+                            <div class="status-details">Arrivé ${Math.abs(diffMinutes)} minutes avant l'heure prévue</div>
+                        </div>
+                    `;
+                } else if (diffMinutes <= 5) {
+                    statusHTML = `
+                        <div class="status-icon on-time">✅</div>
+                        <div class="status-info">
+                            <div class="status-title">Parfait, vous êtes à l'heure !</div>
+                            <div class="status-details">Ponctualité respectée</div>
+                        </div>
+                    `;
+                } else {
+                    statusHTML = `
+                        <div class="status-icon late">⚠️</div>
+                        <div class="status-info">
+                            <div class="status-title">Retard enregistré</div>
+                            <div class="status-details">${diffMinutes} minutes de retard sur l'horaire prévu</div>
+                        </div>
+                    `;
+                }
+                
+                document.getElementById('shiftStatus').innerHTML = statusHTML;
+                
+                // Update actual time
+                const clockInTime = clockIn.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                const clockOutTime = firstPointage.clock_out ? 
+                    new Date(firstPointage.clock_out).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 
+                    '--:--';
+                
+                document.getElementById('actualTime').textContent = `${clockInTime} - ${clockOutTime}`;
+                document.getElementById('timeDiff').textContent = 
+                    diffMinutes > 0 ? `+${diffMinutes} minutes` : `${diffMinutes} minutes`;
+                document.getElementById('timeDiff').className = 
+                    diffMinutes > 5 ? 'time-diff positive' : 'time-diff negative';
+            } else {
+                document.getElementById('shiftStatus').innerHTML = `
+                    <div class="status-icon absent" style="background: rgba(220, 38, 38, 0.1);">❌</div>
+                    <div class="status-info">
+                        <div class="status-title">Pas encore pointé</div>
+                        <div class="status-details">N'oubliez pas de pointer votre arrivée</div>
+                    </div>
+                `;
+                document.getElementById('actualTime').textContent = '--:-- - --:--';
+                document.getElementById('timeDiff').textContent = 'En attente';
+            }
+        }
+
+        function updateManagerDashboard() {
+            let onTimeCount = 0;
+            let lateCount = 0;
+            let absentCount = 0;
+            let presentCount = 0;
+            let totalLateness = 0;
+            
+            // Build table rows
+            let tableHTML = '';
+            
+            agents.forEach(agent => {
+                const shift = shiftsToday[agent.id];
+                const pointage = pointageToday[agent.id];
+                
+                let statusBadge = '';
+                let diffBadge = '';
+                let plannedTime = '--:--';
+                let actualTime = '--:--';
+                
+                if (!shift) {
+                    statusBadge = '<span class="status-badge off">Repos</span>';
+                    diffBadge = '<span class="diff-badge neutral">-</span>';
+                } else {
+                    plannedTime = `${shift.start_time?.substring(0, 5) || '06:00'} - ${shift.end_time?.substring(0, 5) || '14:00'}`;
+                    
+                    if (pointage && pointage.length > 0) {
+                        const firstPointage = pointage[0];
+                        const clockIn = new Date(firstPointage.clock_in);
+                        const plannedStart = new Date(`${new Date().toDateString()} ${shift.start_time || '06:00'}`);
+                        const diffMinutes = Math.round((clockIn - plannedStart) / 60000);
+                        
+                        actualTime = clockIn.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                        if (firstPointage.clock_out) {
+                            actualTime += ' - ' + new Date(firstPointage.clock_out).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                        }
+                        
+                        presentCount++;
+                        
+                        if (diffMinutes <= 5) {
+                            statusBadge = '<span class="status-badge on-time">✅ À l\'heure</span>';
+                            onTimeCount++;
+                        } else {
+                            statusBadge = '<span class="status-badge late">⚠️ Retard</span>';
+                            lateCount++;
+                            totalLateness += diffMinutes;
+                        }
+                        
+                        if (diffMinutes > 0) {
+                            diffBadge = `<span class="diff-badge positive">+${diffMinutes} min</span>`;
+                        } else {
+                            diffBadge = `<span class="diff-badge negative">${diffMinutes} min</span>`;
+                        }
+                    } else {
+                        statusBadge = '<span class="status-badge absent">❌ Absent</span>';
+                        diffBadge = '<span class="diff-badge neutral">-</span>';
+                        absentCount++;
+                    }
+                }
+                
+                tableHTML += `
+                    <tr>
+                        <td>
+                            <div class="agent-cell">
+                                <div class="agent-avatar">${agent.first_name[0]}</div>
+                                <div class="agent-details">
+                                    <div class="agent-name">${agent.first_name}</div>
+                                    <div class="agent-sector">${agent.sector || 'DL'}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="time-display">${plannedTime}</td>
+                        <td class="time-display">${actualTime}</td>
+                        <td>${statusBadge}</td>
+                        <td>${diffBadge}</td>
+                    </tr>
+                `;
+            });
+            
+            document.getElementById('liveTableBody').innerHTML = tableHTML;
+            
+            // Update metrics
+            const punctuality = presentCount > 0 ? Math.round((onTimeCount / presentCount) * 100) : 0;
+            const avgLateness = lateCount > 0 ? Math.round(totalLateness / lateCount) : 0;
+            
+            document.querySelector('.metric-value').textContent = `${punctuality}%`;
+            document.querySelectorAll('.metric-value')[1].textContent = `${presentCount}/${agents.length}`;
+            document.querySelectorAll('.metric-value')[2].textContent = `${avgLateness} min`;
+            document.querySelectorAll('.metric-value')[3].textContent = `${Math.round((onTimeCount + lateCount) / Math.max(1, onTimeCount + lateCount + absentCount) * 100)}%`;
+        }
+    </script>
+</body>
+</html>

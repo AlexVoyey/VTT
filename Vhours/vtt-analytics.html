@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VTT Analytics - Tableau de Bord</title>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #764ba2;
+            --secondary: #667eea;
+            --success: #00d2d3;
+            --warning: #f093fb;
+            --danger: #f45c43;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --border: #dee2e6;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            border-radius: 16px;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 15px;
+        }
+
+        .nav-btn {
+            padding: 10px 20px;
+            background: white;
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .nav-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Filters */
+        .filters-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            align-items: end;
+        }
+
+        .filter-item label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--dark);
+            font-weight: 500;
+        }
+
+        .filter-item select,
+        .filter-item input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        /* Stats Overview */
+        .stats-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-tile {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+        }
+
+        .stat-tile:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+
+        .stat-tile-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .stat-tile-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        .stat-tile-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-tile-trend {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 4px 8px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .trend-up { color: var(--success); background: rgba(0, 210, 211, 0.1); }
+        .trend-down { color: var(--danger); background: rgba(244, 92, 67, 0.1); }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .chart-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .chart-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chart-btn {
+            padding: 5px 10px;
+            background: var(--light);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .chart-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Predictions Card */
+        .predictions-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .predictions-title {
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .predictions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .prediction-item {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .prediction-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .prediction-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .prediction-confidence {
+            margin-top: 10px;
+            font-size: 0.8rem;
+            opacity: 0.7;
+        }
+
+        /* Leaderboard */
+        .leaderboard-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .leaderboard-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .leaderboard-table th {
+            background: var(--light);
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--dark);
+            border-bottom: 2px solid var(--border);
+        }
+
+        .leaderboard-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .leaderboard-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .rank-medal {
+            font-size: 1.5rem;
+        }
+
+        .agent-name {
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            width: 100px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            transition: width 0.5s;
+        }
+
+        /* Button */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(118, 75, 162, 0.3);
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        .spinner {
+            border: 3px solid var(--light);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .nav-links {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .filters-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>📊 VTT Analytics</h1>
+            <div class="nav-links">
+                <a href="vtt-v2-complete.html" class="nav-btn">⏰ Pointage</a>
+                <a href="vtt-analytics.html" class="nav-btn active">📊 Analytics</a>
+                <a href="vtt-planning.html" class="nav-btn">📅 Planning</a>
+                <a href="vtt-gamification.html" class="nav-btn">🏆 Gamification</a>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters-card">
+            <div class="filters-grid">
+                <div class="filter-item">
+                    <label>Période</label>
+                    <select id="periodFilter">
+                        <option value="week">Cette semaine</option>
+                        <option value="month" selected>Ce mois</option>
+                        <option value="quarter">Ce trimestre</option>
+                        <option value="year">Cette année</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label>Agent</label>
+                    <select id="agentFilter">
+                        <option value="">Tous les agents</option>
+                        <option value="current">Moi uniquement</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label>Secteur</label>
+                    <select id="sectorFilter">
+                        <option value="">Tous les secteurs</option>
+                        <option value="BLC">BLC</option>
+                        <option value="DL">DL</option>
+                        <option value="SAV">SAV</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <button class="btn btn-primary" onclick="refreshData()">
+                        🔄 Actualiser
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="stats-overview">
+            <div class="stat-tile">
+                <div class="stat-tile-icon">⏱️</div>
+                <div class="stat-tile-value" id="avgHours">7.8h</div>
+                <div class="stat-tile-label">Moyenne jour</div>
+                <div class="stat-tile-trend trend-up">↑ +5%</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-tile-icon">✅</div>
+                <div class="stat-tile-value" id="punctuality">92%</div>
+                <div class="stat-tile-label">Ponctualité</div>
+                <div class="stat-tile-trend trend-up">↑ +3%</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-tile-icon">📈</div>
+                <div class="stat-tile-value" id="productivity">156h</div>
+                <div class="stat-tile-label">Total mois</div>
+                <div class="stat-tile-trend">→ 0%</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-tile-icon">🏅</div>
+                <div class="stat-tile-value" id="ranking">#3</div>
+                <div class="stat-tile-label">Classement</div>
+                <div class="stat-tile-trend trend-up">↑ +2</div>
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">Heures par jour</h3>
+                    <div class="chart-actions">
+                        <button class="chart-btn" onclick="changeChartType('daily', 'bar')">📊</button>
+                        <button class="chart-btn" onclick="changeChartType('daily', 'line')">📈</button>
+                    </div>
+                </div>
+                <canvas id="dailyChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">Répartition par secteur</h3>
+                    <div class="chart-actions">
+                        <button class="chart-btn" onclick="exportChart('sector')">📥</button>
+                    </div>
+                </div>
+                <canvas id="sectorChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">Tendance mensuelle</h3>
+                    <div class="chart-actions">
+                        <button class="chart-btn" onclick="toggleComparison()">🔄</button>
+                    </div>
+                </div>
+                <canvas id="trendChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">Heures supplémentaires</h3>
+                    <div class="chart-actions">
+                        <button class="chart-btn" onclick="showDetails('overtime')">🔍</button>
+                    </div>
+                </div>
+                <canvas id="overtimeChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Predictions -->
+        <div class="predictions-card">
+            <h2 class="predictions-title">
+                <span>🔮</span>
+                Prédictions basées sur vos données
+            </h2>
+            <div class="predictions-grid">
+                <div class="prediction-item">
+                    <div class="prediction-value" id="predictWeek">41h30</div>
+                    <div class="prediction-label">Fin de semaine estimée</div>
+                    <div class="prediction-confidence">Confiance: 85%</div>
+                </div>
+                <div class="prediction-item">
+                    <div class="prediction-value" id="predictDelay">12%</div>
+                    <div class="prediction-label">Risque retard demain</div>
+                    <div class="prediction-confidence">Basé sur historique</div>
+                </div>
+                <div class="prediction-item">
+                    <div class="prediction-value" id="predictOvertime">2h</div>
+                    <div class="prediction-label">HS prévues cette semaine</div>
+                    <div class="prediction-confidence">Tendance actuelle</div>
+                </div>
+                <div class="prediction-item">
+                    <div class="prediction-value" id="predictAbsence">5%</div>
+                    <div class="prediction-label">Probabilité absence</div>
+                    <div class="prediction-confidence">Pattern détecté</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leaderboard -->
+        <div class="leaderboard-card">
+            <h3 class="chart-title">🏆 Classement de la semaine</h3>
+            <table class="leaderboard-table">
+                <thead>
+                    <tr>
+                        <th>Rang</th>
+                        <th>Agent</th>
+                        <th>Heures</th>
+                        <th>Ponctualité</th>
+                        <th>Progression</th>
+                        <th>Score</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboardBody">
+                    <!-- Dynamic content -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // Configuration
+        const SUPABASE_URL = 'https://qkxggtrmpgqjbwlaoztn.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFreGdndHJtcGdxamJ3bGFvenRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIyMTk0MTMsImV4cCI6MjA1Nzc5NTQxM30.15FcEwSRAjCjKKKtilh4jbJ4I7NGC3WXogOHgu_i4bw';
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // Global variables
+        let charts = {};
+        let currentUser = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+            initCharts();
+            loadData();
+            loadLeaderboard();
+            updatePredictions();
+        });
+
+        function checkAuth() {
+            const saved = localStorage.getItem('vttUser');
+            if (saved) {
+                currentUser = JSON.parse(saved);
+            } else {
+                window.location.href = 'vtt-v2-complete.html';
+            }
+        }
+
+        function initCharts() {
+            // Daily hours chart
+            const ctx1 = document.getElementById('dailyChart').getContext('2d');
+            charts.daily = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'],
+                    datasets: [{
+                        label: 'Heures',
+                        data: [8.2, 7.8, 8.0, 7.5, 8.3, 4, 0],
+                        backgroundColor: 'rgba(118, 75, 162, 0.6)',
+                        borderColor: 'rgba(118, 75, 162, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 10,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + 'h';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Sector chart
+            const ctx2 = document.getElementById('sectorChart').getContext('2d');
+            charts.sector = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['BLC', 'DL', 'SAV', 'Manager'],
+                    datasets: [{
+                        data: [35, 40, 20, 5],
+                        backgroundColor: [
+                            '#3498db',
+                            '#9b59b6',
+                            '#e67e22',
+                            '#2ecc71'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // Trend chart
+            const ctx3 = document.getElementById('trendChart').getContext('2d');
+            charts.trend = new Chart(ctx3, {
+                type: 'line',
+                data: {
+                    labels: ['S1', 'S2', 'S3', 'S4'],
+                    datasets: [{
+                        label: 'Ce mois',
+                        data: [38, 40, 39, 41],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'Mois dernier',
+                        data: [37, 38, 40, 39],
+                        borderColor: '#764ba2',
+                        backgroundColor: 'rgba(118, 75, 162, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            min: 35,
+                            max: 45,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + 'h';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Overtime chart
+            const ctx4 = document.getElementById('overtimeChart').getContext('2d');
+            charts.overtime = new Chart(ctx4, {
+                type: 'bar',
+                data: {
+                    labels: ['S1', 'S2', 'S3', 'S4'],
+                    datasets: [{
+                        label: 'Heures sup',
+                        data: [0, 1, 0, 2],
+                        backgroundColor: 'rgba(240, 147, 251, 0.6)',
+                        borderColor: 'rgba(240, 147, 251, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 5,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + 'h';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function loadData() {
+            // Load real data from Supabase if needed
+            // For now using demo data
+            updateStats();
+        }
+
+        function updateStats() {
+            // Update stat tiles with animation
+            animateValue('avgHours', '7.8h');
+            animateValue('punctuality', '92%');
+            animateValue('productivity', '156h');
+            animateValue('ranking', '#3');
+        }
+
+        function animateValue(id, value) {
+            const elem = document.getElementById(id);
+            elem.style.transform = 'scale(0.9)';
+            setTimeout(() => {
+                elem.textContent = value;
+                elem.style.transform = 'scale(1)';
+            }, 200);
+        }
+
+        function loadLeaderboard() {
+            const leaderboardData = [
+                { rank: 1, name: 'Marie', hours: 42, punctuality: 98, progress: 100, score: 950 },
+                { rank: 2, name: 'Pierre', hours: 40, punctuality: 95, progress: 95, score: 920 },
+                { rank: 3, name: currentUser?.name || 'Vous', hours: 39, punctuality: 92, progress: 90, score: 880 },
+                { rank: 4, name: 'Sophie', hours: 38, punctuality: 90, progress: 85, score: 850 },
+                { rank: 5, name: 'Lucas', hours: 37, punctuality: 88, progress: 80, score: 820 }
+            ];
+
+            const tbody = document.getElementById('leaderboardBody');
+            tbody.innerHTML = leaderboardData.map(entry => `
+                <tr style="${entry.name === (currentUser?.name || 'Vous') ? 'background: #f8f0ff;' : ''}">
+                    <td>
+                        <span class="rank-medal">
+                            ${entry.rank === 1 ? '🥇' : entry.rank === 2 ? '🥈' : entry.rank === 3 ? '🥉' : entry.rank}
+                        </span>
+                    </td>
+                    <td class="agent-name">${entry.name}</td>
+                    <td>${entry.hours}h</td>
+                    <td>${entry.punctuality}%</td>
+                    <td>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${entry.progress}%"></div>
+                        </div>
+                    </td>
+                    <td><strong>${entry.score}</strong></td>
+                </tr>
+            `).join('');
+        }
+
+        function updatePredictions() {
+            // AI predictions based on patterns
+            const predictions = calculatePredictions();
+            
+            document.getElementById('predictWeek').textContent = predictions.weekEnd;
+            document.getElementById('predictDelay').textContent = predictions.delayRisk;
+            document.getElementById('predictOvertime').textContent = predictions.overtime;
+            document.getElementById('predictAbsence').textContent = predictions.absence;
+        }
+
+        function calculatePredictions() {
+            // Simulated ML predictions
+            const dayOfWeek = new Date().getDay();
+            const hoursWorked = Math.random() * 20 + 20;
+            
+            return {
+                weekEnd: Math.round(hoursWorked + (5 - dayOfWeek) * 7.8) + 'h',
+                delayRisk: Math.round(Math.random() * 30) + '%',
+                overtime: Math.round(Math.random() * 4) + 'h',
+                absence: Math.round(Math.random() * 10) + '%'
+            };
+        }
+
+        function refreshData() {
+            // Show loading
+            document.querySelectorAll('.stat-tile-value').forEach(elem => {
+                elem.innerHTML = '<div class="spinner" style="width: 30px; height: 30px;"></div>';
+            });
+
+            // Simulate data refresh
+            setTimeout(() => {
+                loadData();
+                updateCharts();
+            }, 1000);
+        }
+
+        function updateCharts() {
+            // Update charts with new data
+            Object.values(charts).forEach(chart => {
+                chart.update();
+            });
+        }
+
+        function changeChartType(chartId, type) {
+            if (chartId === 'daily' && charts.daily) {
+                charts.daily.config.type = type;
+                charts.daily.update();
+            }
+        }
+
+        function exportChart(chartId) {
+            const canvas = document.getElementById(chartId + 'Chart');
+            const url = canvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.download = `vtt-${chartId}-chart.png`;
+            link.href = url;
+            link.click();
+        }
+
+        function toggleComparison() {
+            const dataset = charts.trend.data.datasets[1];
+            dataset.hidden = !dataset.hidden;
+            charts.trend.update();
+        }
+
+        function showDetails(type) {
+            alert(`Détails ${type}: Fonctionnalité à venir`);
+        }
+
+        // Auto-refresh every 5 minutes
+        setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                refreshData();
+            }
+        }, 300000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guide Gamification VTT - Comment Gagner des Points</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #764ba2;
+            --secondary: #667eea;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --gold: #ffd700;
+            --light: #f8f9fa;
+            --dark: #212529;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .nav-btn {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 12px 24px;
+            background: var(--primary);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        /* Tab Navigation */
+        .tabs {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .tab-btn {
+            padding: 15px 30px;
+            border: 2px solid var(--primary);
+            background: white;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: var(--primary);
+        }
+
+        .tab-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Content Sections */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .section {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .section h2 {
+            color: var(--dark);
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section h3 {
+            color: var(--primary);
+            font-size: 1.3rem;
+            margin: 25px 0 15px 0;
+        }
+
+        /* Points Cards */
+        .points-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .point-card {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05), white);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+
+        .point-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .point-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .point-icon {
+            font-size: 2rem;
+        }
+
+        .point-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .point-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            color: var(--dark);
+        }
+
+        .point-desc {
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        .point-example {
+            margin-top: 12px;
+            padding: 10px;
+            background: rgba(16, 185, 129, 0.1);
+            border-left: 3px solid var(--success);
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .point-example strong {
+            color: var(--success);
+        }
+
+        /* Info Box */
+        .info-box {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(251, 191, 36, 0.1));
+            border: 2px solid var(--warning);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .info-box h4 {
+            color: var(--warning);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-box ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .info-box li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .info-box li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: var(--warning);
+            font-weight: bold;
+        }
+
+        /* Success Box */
+        .success-box {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(52, 211, 153, 0.1));
+            border: 2px solid var(--success);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .success-box h4 {
+            color: var(--success);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        th {
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: var(--light);
+        }
+
+        /* FAQ */
+        .faq-item {
+            margin-bottom: 20px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .faq-question {
+            background: var(--light);
+            padding: 15px 20px;
+            font-weight: 600;
+            color: var(--dark);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .faq-question:hover {
+            background: #e5e7eb;
+        }
+
+        .faq-answer {
+            padding: 20px;
+            display: none;
+        }
+
+        .faq-answer.active {
+            display: block;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .tabs {
+                flex-direction: column;
+            }
+
+            .points-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🏆 Guide de la Gamification VTT</h1>
+            <p>Comprenez comment gagner des points et monter dans le classement !</p>
+            <a href="vtt-gamification.html" class="nav-btn">Voir mes points</a>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('agent')">👷 Pour les Agents</button>
+            <button class="tab-btn" onclick="showTab('manager')">👔 Pour les Managers</button>
+            <button class="tab-btn" onclick="showTab('faq')">❓ FAQ</button>
+        </div>
+
+        <!-- AGENT TAB -->
+        <div id="agent-tab" class="tab-content active">
+            <div class="section">
+                <h2>👷 Guide Agent - Comment Gagner des Points</h2>
+                
+                <div class="info-box">
+                    <h4>💡 Principe de Base</h4>
+                    <ul>
+                        <li>Vous gagnez des points en respectant vos horaires et vos objectifs</li>
+                        <li>Plus vous êtes régulier, plus vous gagnez de bonus</li>
+                        <li>Les points se cumulent pour le classement hebdomadaire et mensuel</li>
+                        <li>Objectif : être dans le top 3 pour gagner le méga bonus !</li>
+                    </ul>
+                </div>
+
+                <h3>📅 Points Quotidiens (Chaque Jour)</h3>
+                <p>Ces points sont gagnés automatiquement quand vous pointez correctement.</p>
+
+                <div class="points-grid">
+                    <div class="point-card">
+                        <div class="point-header">
+                            <span class="point-icon">⏰</span>
+                            <span class="point-value">+50 pts</span>
+                        </div>
+                        <div class="point-title">Ponctualité</div>
+                        <div class="point-desc">
+                            Arriver à l'heure prévue au planning (±5 minutes de tolérance)
+                        </div>
+                        <div class="point-example">
+                            <strong>Exemple :</strong> Planning à 8h00 → Pointer entre 7h55 et 8h05 = ✅ 50 points
+                        </div>
+                    </div>
+
+                    <div class="point-card">
+                        <div class="point-header">
+                            <span class="point-icon">📍</span>
+                            <span class="point-value">+30 pts</span>
+                        </div>
+                        <div class="point-title">Double Pointage</div>
+                        <div class="point-desc">
+                            Pointer le matin ET l'après-midi comme prévu
+                        </div>
+                        <div class="point-example">
+                            <strong>Exemple :</strong> Pointer à 8h puis à 14h = ✅ 30 points
+                        </div>
+                    </div>
+
+                    <div class="point-card">
+                        <div class="point-header">
+                            <span class="point-icon">🍽️</span>
+                            <span class="point-value">+20 pts</span>
+                        </div>
+                        <div class="point-title">Pause Respectée</div>
+                        <div class="point-desc">
+                            Prendre une pause déjeuner entre 45 minutes et 1h15
+                        </div>
+                        <div class="point-example">
+                            <strong>Exemple :</strong> Pause de 12h00 à 13h00 (1h) = ✅ 20 points
+                        </div>
+                    </div>
+
+                    <div class="point-card">
+                        <div class="point-header">
+                            <span class="point-icon">✅</span>
+                            <span class="point-value">+40 pts</span>
+                        </div>
+                        <div class="point-title">Objectif Quotidien</div>
+                        <div class="point-desc">
+                            Travailler exactement 7h50 dans la journée (±15 minutes)
+                        </div>
+                        <div class="point-example">
+                            <strong>Exemple :</strong> Travailler 7h45 ou 7h55 = ✅ 40 points
+                        </div>
+                    </div>
+                </div>
+
+                <div class="success-box">
+                    <h4>🎯 Maximum Quotidien : 140 points/jour</h4>
+                    <p>En respectant tous les critères, vous pouvez gagner 140 points chaque jour ! Sur 5 jours, cela fait <strong>700 points par semaine</strong>.</p>
+                </div>
+
+                <h3>📊 Bonus Hebdomadaires (Fin de Semaine)</h3>
+                <p>Ces bonus sont calculés automatiquement chaque vendredi/dimanche.</p>
+
+                <div class="points-grid">
+                    <div class="point-card">
+                        <div class="point-header">
+                            <span class="point-icon">🎯</span>
+                            <span class="point-value">+200 pts</span>
+                        </div>
+                        <div class="point-title">Semaine Parfaite</div>
+                        <div class="point-desc">
+                            Atteindre exactement 39h00 dans la semaine (±30 minutes)
+                        </div>
+                        <div class="point-example">
+                            <strong>Objectif :</strong> Entre 38h30 et 39h30 = ✅ 200 points
+                        </div>
+                    </div>
+
+                    <div class="point-card">
+                        <div class="point-header">
+                            <span class="point-icon">📅</span>
+                            <span class="point-value">+100 pts</span>
+                        </div>
+                        <div class="point-title">Assiduité</div>
+                        <div class="point-desc">
+                            Pointer tous les jours prévus au planning (généralement 5 jours)
+                        </div>
+                        <div class="point-example">
+                            <strong>Objectif :</strong> Aucune absence = ✅ 100 points
+                        </div>
+                    </div>
+
+                    <div class="point-card">
+                        <div class="point-header">
+                            <span class="point-icon">🔥</span>
+                            <span class="point-value">+150 pts</span>
+                        </div>
+                        <div class="point-title">Régularité</div>
+                        <div class="point-desc">
+                            Arriver à l'heure TOUS les jours de la semaine
+                        </div>
+                        <div class="point-example">
+                            <strong>Objectif :</strong> 5 jours à l'heure = ✅ 150 points
+                        </div>
+                    </div>
+
+                    <div class="point-card">
+                        <div class="point-header">
+                            <span class="point-icon">🥗</span>
+                            <span class="point-value">+80 pts</span>
+                        </div>
+                        <div class="point-title">Pauses Complètes</div>
+                        <div class="point-desc">
+                            Prendre toutes les pauses déjeuner (5 pauses dans la semaine)
+                        </div>
+                        <div class="point-example">
+                            <strong>Objectif :</strong> 5 pauses conformes = ✅ 80 points
+                        </div>
+                    </div>
+                </div>
+
+                <div class="success-box">
+                    <h4>🚀 Total Possible par Semaine : 1 230 points</h4>
+                    <p><strong>700 points quotidiens</strong> + <strong>530 points bonus</strong> = <strong>1 230 points</strong></p>
+                    <p>Une semaine parfaite vous place automatiquement dans le top 3 !</p>
+                </div>
+
+                <h3>🏆 Bonus Mensuels</h3>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rang</th>
+                            <th>Bonus</th>
+                            <th>Condition</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>🥇 1ère Place</td>
+                            <td><strong>+1 000 pts</strong></td>
+                            <td>Le meilleur agent du mois</td>
+                        </tr>
+                        <tr>
+                            <td>🥈 2ème Place</td>
+                            <td><strong>+1 000 pts</strong></td>
+                            <td>Deuxième meilleur agent</td>
+                        </tr>
+                        <tr>
+                            <td>🥉 3ème Place</td>
+                            <td><strong>+1 000 pts</strong></td>
+                            <td>Troisième meilleur agent</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>💪 Conseils pour Maximiser vos Points</h3>
+
+                <div class="info-box">
+                    <h4>🎯 Stratégie Gagnante</h4>
+                    <ul>
+                        <li><strong>Régularité avant tout :</strong> Être à l'heure tous les jours vaut plus que des journées parfaites isolées</li>
+                        <li><strong>Surveillez vos heures :</strong> Visez toujours 7h50 par jour pour atteindre 39h pile</li>
+                        <li><strong>Ne sautez JAMAIS votre pause :</strong> 20 points faciles chaque jour !</li>
+                        <li><strong>Consultez le classement :</strong> Voyez où vous en êtes et adaptez-vous</li>
+                        <li><strong>Semaine parfaite :</strong> Focus sur les 530 points de bonus hebdomadaires</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- MANAGER TAB -->
+        <div id="manager-tab" class="tab-content">
+            <div class="section">
+                <h2>👔 Guide Manager - Comment Gagner des Points</h2>
+                
+                <div class="info-box">
+                    <h4>💡 Principe de Base</h4>
+                    <ul>
+                        <li>Vous gagnez des points en gérant bien votre équipe</li>
+                        <li>La performance de votre équipe vous rapporte des points</li>
+                        <li>Plus votre équipe est disciplinée, plus vous gagnez</li>
+                        <li>Objectif : être le Manager du Mois !</li>
+                    </ul>
+                </div>
+
+                <h3>📋 Points Hebdomadaires Manager</h3>
+
+                <div class="points-grid">
+                    <div class="point-card">
+                        <div class="point-header">
+                            <span class="point-icon">📅</span>
+                            <span class="point-value">+100 pts</span>
+                        </div>
+                        <div class="point-title">Planning à Temps</div>
+                        <div class="point-desc">
+                            Créer et publier le planning avant jeudi 18h
+                        </div>
+                        <div class="point-example">
+                            <strong>Important :</strong> Le système détecte automatiquement si vous avez créé des shifts pour la semaine suivante
+                        </div>
+                    </div>
+
+                    <div class="point-card">
+                        <div class="point-header">
+                            <span class="point-icon">✅</span>
+                            <span class="point-value">+150 pts</span>
+                        </div>
+                        <div class="point-title">100% Couverture</div>
+                        <div class="point-desc">
+                            Tous les postes sont couverts pour la semaine (aucun trou dans le planning)
+                        </div>
+                        <div class="point-example">
+                            <strong>Objectif :</strong> 5 jours de planning complets = ✅ 150 points
+                        </div>
+                    </div>
+
+                    <div class="point-card">
+                        <div class="point-header">
+                            <span class="point-icon">🔧</span>
+                            <span class="point-value">+80 pts</span>
+                        </div>
+                        <div class="point-title">Sans Conflit</div>
+                        <div class="point-desc">
+                            Aucun conflit d'horaire ou superposition dans le planning
+                        </div>
+                        <div class="point-example">
+                            <strong>Exemple :</strong> Pas 2 shifts en même temps pour le même agent
+                        </div>
+                    </div>
+
+                    <div class="point-card">
+                        <div class="point-header">
+                            <span class="point-icon">👥</span>
+                            <span class="point-value">+200 pts</span>
+                        </div>
+                        <div class="point-title">Équipe Disciplinée</div>
+                        <div class="point-desc">
+                            Plus de 90% de respect du planning par votre équipe
+                        </div>
+                        <div class="point-example">
+                            <strong>Calcul :</strong> Si 9 agents sur 10 sont à l'heure = 90% = ✅ 200 points
+                        </div>
+                    </div>
+                </div>
+
+                <div class="success-box">
+                    <h4>🎯 Maximum Hebdomadaire : 530 points</h4>
+                    <p>Un manager parfait peut gagner 530 points chaque semaine, soit <strong>2 120 points par mois</strong> !</p>
+                </div>
+
+                <h3>📊 Statistiques de l'Équipe</h3>
+                <p>Ces statistiques sont affichées dans votre tableau de bord et influencent vos points :</p>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Statistique</th>
+                            <th>Description</th>
+                            <th>Impact</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Taux de Ponctualité</strong></td>
+                            <td>% d'agents à l'heure</td>
+                            <td>➡️ Équipe Disciplinée (+200 pts si >90%)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Moyenne Heures/Jour</strong></td>
+                            <td>Heures moyennes travaillées</td>
+                            <td>📊 Indicateur de performance</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Pauses Respectées</strong></td>
+                            <td>% de pauses conformes</td>
+                            <td>📊 Indicateur de bien-être</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Absences</strong></td>
+                            <td>Nombre d'absences non justifiées</td>
+                            <td>⚠️ Impacte l'Assiduité</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>🏆 Bonus Mensuels Manager</h3>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Bonus</th>
+                            <th>Points</th>
+                            <th>Condition</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Mois Impeccable</strong></td>
+                            <td>+500 pts</td>
+                            <td>Tous les critères hebdomadaires respectés pendant 4 semaines</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Équipe Top 3</strong></td>
+                            <td>+800 pts</td>
+                            <td>3 de vos agents dans le top 3 mensuel</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Heures Optimales</strong></td>
+                            <td>+300 pts</td>
+                            <td>Moyenne d'équipe entre 38h et 40h/semaine</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Manager du Mois</strong></td>
+                            <td>+1 500 pts</td>
+                            <td>Meilleur manager du mois</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>💪 Conseils pour Maximiser vos Points</h3>
+
+                <div class="info-box">
+                    <h4>🎯 Stratégie Gagnante Manager</h4>
+                    <ul>
+                        <li><strong>Anticipez le planning :</strong> Créez-le dès le lundi pour la semaine suivante</li>
+                        <li><strong>Vérifiez les conflits :</strong> Utilisez le planning visuel pour éviter les chevauchements</li>
+                        <li><strong>Communiquez avec votre équipe :</strong> Expliquez l'importance de la ponctualité</li>
+                        <li><strong>Suivez les stats :</strong> Consultez régulièrement le taux de ponctualité de votre équipe</li>
+                        <li><strong>Encouragez vos agents :</strong> Partagez le classement et félicitez les top performers</li>
+                        <li><strong>Équilibrez les heures :</strong> Visez 39h/semaine pour chaque agent</li>
+                    </ul>
+                </div>
+
+                <div class="success-box">
+                    <h4>⚠️ Important : created_by</h4>
+                    <p>Pour que vos points soient comptabilisés, assurez-vous que :</p>
+                    <ul>
+                        <li>✅ Vous êtes connecté en tant que Manager</li>
+                        <li>✅ Vous créez les shifts via l'interface VTT Planning</li>
+                        <li>✅ Le champ "created_by" est automatiquement rempli avec votre email</li>
+                    </ul>
+                    <p>Les plannings créés avant l'activation de la gamification ne comptent pas pour les points.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQ TAB -->
+        <div id="faq-tab" class="tab-content">
+            <div class="section">
+                <h2>❓ Questions Fréquentes (FAQ)</h2>
+
+                <div class="faq-item">
+                    <div class="faq-question" onclick="toggleFAQ(this)">
+                        Quand sont calculés les points ?
+                        <span>▼</span>
+                    </div>
+                    <div class="faq-answer">
+                        <p><strong>Points Quotidiens (Agents) :</strong> Calculés automatiquement dès que vous terminez votre session (clock out).</p>
+                        <p><strong>Points Hebdomadaires (Agents) :</strong> Calculés automatiquement chaque vendredi et dimanche soir.</p>
+                        <p><strong>Points Managers :</strong> Calculés automatiquement quand vous créez ou modifiez un shift.</p>
+                        <p><strong>Points Mensuels :</strong> Calculés le dernier jour du mois.</p>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <div class="faq-question" onclick="toggleFAQ(this)">
+                        Comment voir mon classement ?
+                        <span>▼</span>
+                    </div>
+                    <div class="faq-answer">
+                        <p>Cliquez sur <strong>🏆 Gamification</strong> dans le menu principal.</p>
+                        <p>Vous verrez :</p>
+                        <ul>
+                            <li>Votre score total de la semaine en gros</li>
+                            <li>Le détail de vos points quotidiens et hebdomadaires</li>
+                            <li>Le classement du top 5 de la semaine</li>
+                            <li>Votre position est mise en évidence</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <div class="faq-question" onclick="toggleFAQ(this)">
+                        Que se passe-t-il si j'arrive en retard ?
+                        <span>▼</span>
+                    </div>
+                    <div class="faq-answer">
+                        <p><strong>Retard de moins de 5 minutes :</strong> Aucune pénalité, vous gagnez vos 50 points de ponctualité ✅</p>
+                        <p><strong>Retard de plus de 5 minutes :</strong> Vous perdez les 50 points de ponctualité pour ce jour ❌</p>
+                        <p><strong>Impact sur les bonus :</strong> Si vous êtes en retard même un seul jour, vous perdez aussi le bonus "Régularité" de 150 points pour la semaine.</p>
+                        <p><strong>Conseil :</strong> Prévoyez toujours une marge de 10 minutes pour être sûr d'être à l'heure !</p>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <div class="faq-question" onclick="toggleFAQ(this)">
+                        Je peux voir les points des autres agents ?
+                        <span>▼</span>
+                    </div>
+                    <div class="faq-answer">
+                        <p><strong>Agents :</strong> Vous voyez le top 5 du classement hebdomadaire avec les noms et scores.</p>
+                        <p><strong>Managers :</strong> Vous voyez les stats détaillées de toute votre équipe.</p>
+                        <p>Les scores individuels détaillés ne sont visibles que par vous-même et les managers.</p>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <div class="faq-question" onclick="toggleFAQ(this)">
+                        Que se passe-t-il si je travaille plus de 39h ?
+                        <span>▼</span>
+                    </div>
+                    <div class="faq-answer">
+                        <p>Le bonus "Semaine Parfaite" de 200 points a une tolérance de ±30 minutes.</p>
+                        <p><strong>Exemples :</strong></p>
+                        <ul>
+                            <li>38h30 = ✅ 200 points</li>
+                            <li>39h00 = ✅ 200 points (parfait !)</li>
+                            <li>39h30 = ✅ 200 points</li>
+                            <li>39h45 = ❌ 0 point (trop d'heures)</li>
+                            <li>38h15 = ❌ 0 point (pas assez d'heures)</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <div class="faq-question" onclick="toggleFAQ(this)">
+                        Les points se réinitialisent-ils ?
+                        <span>▼</span>
+                    </div>
+                    <div class="faq-answer">
+                        <p><strong>Points hebdomadaires :</strong> Le classement hebdomadaire se réinitialise chaque lundi.</p>
+                        <p><strong>Points mensuels :</strong> Le classement mensuel se réinitialise le 1er de chaque mois.</p>
+                        <p><strong>Historique :</strong> Votre historique complet de points est conservé dans la base de données pour toujours.</p>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <div class="faq-question" onclick="toggleFAQ(this)">
+                        Un bug dans mes points, que faire ?
+                        <span>▼</span>
+                    </div>
+                    <div class="faq-answer">
+                        <p>Si vous pensez qu'il y a une erreur dans vos points :</p>
+                        <ol>
+                            <li>Vérifiez vos horaires de pointage dans l'onglet "Pointage"</li>
+                            <li>Comparez avec le planning prévu</li>
+                            <li>Contactez votre manager avec les détails (date, heure pointée, heure prévue)</li>
+                            <li>Le manager peut recalculer les points via la base de données</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <div class="faq-question" onclick="toggleFAQ(this)">
+                        Y a-t-il des récompenses ?
+                        <span>▼</span>
+                    </div>
+                    <div class="faq-answer">
+                        <p>Pour l'instant, le système affiche uniquement les points et classements.</p>
+                        <p>Les récompenses futures pourraient inclure :</p>
+                        <ul>
+                            <li>🏆 Badges virtuels (Agent du Mois, Ponctualité Parfaite, etc.)</li>
+                            <li>💰 Primes basées sur les points</li>
+                            <li>🎁 Récompenses physiques (carte cadeau, congés bonus, etc.)</li>
+                            <li>⭐ Reconnaissance publique dans l'équipe</li>
+                        </ul>
+                        <p>Parlez-en à la direction pour suggérer des idées !</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active from all buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            
+            // Add active to clicked button
+            event.target.classList.add('active');
+        }
+
+        function toggleFAQ(element) {
+            const answer = element.nextElementSibling;
+            const arrow = element.querySelector('span');
+            
+            // Toggle the answer
+            answer.classList.toggle('active');
+            
+            // Rotate arrow
+            if (answer.classList.contains('active')) {
+                arrow.textContent = '▲';
+            } else {
+                arrow.textContent = '▼';
+            }
+        }
+    </script>
+</body>
+</html>

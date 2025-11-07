@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VTT - Accès NFC Sécurisé</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        .loading-container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 400px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        h1 {
+            color: #764ba2;
+            font-size: 3rem;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid #f0f0f0;
+            border-top: 4px solid #764ba2;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        p {
+            color: #666;
+            margin: 10px 0;
+            font-size: 1.1rem;
+        }
+        
+        .nfc-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+        
+        .success {
+            color: #28a745;
+            font-weight: 600;
+        }
+        
+        .error {
+            color: #dc3545;
+            font-weight: 600;
+        }
+        
+        .status-message {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .status-message.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        
+        .status-message.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-container">
+        <div class="nfc-icon">📱</div>
+        <h1>VTT</h1>
+        <div class="spinner"></div>
+        <p id="statusText">Authentification NFC sécurisée...</p>
+        <p style="font-size: 0.9rem; color: #999;" id="subStatus">Génération du token...</p>
+        <div id="statusMessage" class="status-message" style="display: none;"></div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // Configuration Supabase
+        const SUPABASE_URL = 'https://qkxggtrmpgqjbwlaoztn.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFreGdndHJtcGdxamJ3bGFvenRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIyMTk0MTMsImV4cCI6MjA1Nzc5NTQxM30.15FcEwSRAjCjKKKtilh4jbJ4I7NGC3WXogOHgu_i4bw';
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        
+        // Configuration
+        const APP_URL = 'vtt-v2-complete.html'; // URL de l'app principale
+        const TOKEN_VALIDITY_MINUTES = 5;
+        
+        // Génère un token NFC unique
+        function generateNFCToken() {
+            const timestamp = Date.now();
+            const random = Math.random().toString(36).substring(2, 10);
+            const date = new Date().toISOString().split('T')[0].replace(/-/g, '_');
+            return `voyey_${date}_${random}`;
+        }
+        
+        // Enregistre le token dans Supabase
+        async function registerToken(token) {
+            try {
+                const { data, error } = await supabase
+                    .from('nfc_tokens')
+                    .insert([{
+                        token: token,
+                        created_at: new Date().toISOString(),
+                        is_used: false,
+                        expires_at: new Date(Date.now() + TOKEN_VALIDITY_MINUTES * 60000).toISOString()
+                    }])
+                    .select()
+                    .single();
+                
+                if (error) {
+                    console.error('Register token error:', error);
+                    return { success: false, error };
+                }
+                
+                return { success: true, data };
+                
+            } catch (err) {
+                console.error('Register token error:', err);
+                return { success: false, error: err };
+            }
+        }
+        
+        // Nettoie les vieux tokens
+        async function cleanupOldTokens() {
+            try {
+                const cutoffTime = new Date(Date.now() - 24 * 60 * 60000).toISOString();
+                
+                await supabase
+                    .from('nfc_tokens')
+                    .delete()
+                    .lt('created_at', cutoffTime);
+                
+            } catch (err) {
+                console.error('Cleanup error:', err);
+            }
+        }
+        
+        // Initialisation et redirection
+        async function initNFCAccess() {
+            const statusText = document.getElementById('statusText');
+            const subStatus = document.getElementById('subStatus');
+            const statusMessage = document.getElementById('statusMessage');
+            
+            try {
+                // Étape 1: Nettoyer les vieux tokens
+                subStatus.textContent = 'Nettoyage des anciens tokens...';
+                await cleanupOldTokens();
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                // Étape 2: Générer un nouveau token
+                subStatus.textContent = 'Génération du token sécurisé...';
+                const token = generateNFCToken();
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                // Étape 3: Enregistrer le token
+                subStatus.textContent = 'Enregistrement du token...';
+                const result = await registerToken(token);
+                
+                if (!result.success) {
+                    throw new Error('Échec d\'enregistrement du token');
+                }
+                
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                // Étape 4: Succès - Préparer la redirection
+                statusText.textContent = '✅ Authentification réussie !';
+                statusText.className = 'success';
+                subStatus.textContent = 'Redirection vers VTT...';
+                
+                statusMessage.style.display = 'block';
+                statusMessage.className = 'status-message success';
+                statusMessage.innerHTML = `
+                    <strong>✓ Token NFC généré</strong><br>
+                    <small>Validité: ${TOKEN_VALIDITY_MINUTES} minutes</small><br>
+                    <small>Type: Accès unique</small>
+                `;
+                
+                // Étape 5: Redirection avec le token
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                const timestamp = Date.now();
+                const redirectUrl = `${APP_URL}?nfc=${token}&t=${timestamp}`;
+                window.location.href = redirectUrl;
+                
+            } catch (err) {
+                console.error('NFC access error:', err);
+                
+                statusText.textContent = '❌ Erreur d\'authentification';
+                statusText.className = 'error';
+                subStatus.textContent = 'Veuillez réessayer';
+                
+                statusMessage.style.display = 'block';
+                statusMessage.className = 'status-message error';
+                statusMessage.innerHTML = `
+                    <strong>Erreur:</strong> ${err.message}<br>
+                    <small>Veuillez rescanner le badge NFC</small>
+                `;
+                
+                // Recharger après 3 secondes
+                setTimeout(() => {
+                    window.location.reload();
+                }, 3000);
+            }
+        }
+        
+        // Démarrer l'authentification au chargement
+        document.addEventListener('DOMContentLoaded', () => {
+            // Petit délai pour l'effet visuel
+            setTimeout(initNFCAccess, 1000);
+        });
+    </script>
+</body>
+</html>
